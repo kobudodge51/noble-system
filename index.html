@@ -366,6 +366,27 @@ thead .mx-name{z-index:3;background:#faf9f6}
   .toasts{left:12px;right:12px;transform:none;bottom:12px}
   .toast{text-align:center}
 }
+/* TOP・イベント */
+.star{color:#c9a010;font-weight:800;text-shadow:0 0 4px rgba(245,200,105,.6)}
+.tc-day{position:relative}
+.tc-day.ev{box-shadow:inset 0 0 0 1.5px rgba(245,200,105,.8)}
+.tc-day .tc-star{position:absolute;top:5px;right:7px;color:#f5c869;font-size:14px;line-height:1;text-shadow:0 0 6px rgba(245,200,105,.8)}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;font-weight:800;color:#1d1c20;margin:0 0 10px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid #e2dfd6;border-radius:12px;padding:14px 16px}
+.kpi .k{font-size:12px;color:#6e6b73;font-weight:700}
+.kpi .v{font-size:28px;font-weight:800;color:#1d1c20;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi .v small{font-size:13px;color:#6e6b73;margin-left:4px;font-weight:700}
+.kpi .vs{font-size:14px;color:#6e6b73;font-weight:700}
+.home-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.rem{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #f0ede6;font-size:13px}
+.rem:last-child{border-bottom:none}
+.tag2{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#fdf0e0;color:#a2560f;white-space:nowrap}
+.quick{display:flex;gap:8px;flex-wrap:wrap}
+.ev-form{display:grid;gap:10px}
+.ev-form label{display:grid;gap:4px;font-size:12px;color:#6e6b73;font-weight:700}
+@media (max-width:1024px){.kpis{grid-template-columns:repeat(2,1fr)}.home-grid{grid-template-columns:1fr}}
+
 /* 右上の時計（常に動く。日本時間） */
 #clock{position:fixed;top:8px;right:12px;z-index:200;background:rgba(20,18,28,.88);color:#f3ead3;border:1px solid rgba(201,169,110,.5);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.04em;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 #clock small{font-size:10px;color:#c9a96e;margin-right:6px;font-weight:600}
@@ -387,8 +408,10 @@ thead .mx-name{z-index:3;background:#faf9f6}
   <aside class="side">
     <div class="logo"><div class="m">members</div><div class="n">Noble</div><div class="p">PRIVATE LOUNGE</div></div>
     <nav class="nav">
+      <button data-v="home" onclick="setAdminView('home')">TOP</button>
       <button data-v="list" onclick="setAdminView('list')">出退勤一覧</button>
       <button data-v="shift" onclick="setAdminView('shift')">シフト管理</button>
+      <button data-v="event" onclick="setAdminView('event')">イベント登録</button>
       <button data-v="staff" onclick="setAdminView('staff')">スタッフ管理</button>
       <button data-v="logs" onclick="setAdminView('logs')">操作履歴</button>
       <button data-v="qr" onclick="setAdminView('qr')">QR</button>
@@ -452,6 +475,7 @@ if(!db.shopQR) db.shopQR = 'NOBLE-SHOP-01';
 if(!db.shifts) db.shifts = [];
 if(!db.imports) db.imports = [];
 if(!db.awards) db.awards = [];
+if(!db.events) db.events = [];
 
 const $ = id => document.getElementById(id);
 function tickClock(){
@@ -751,7 +775,9 @@ function pickShiftDay(key){
       <td><span class="st ${x.status === '申請中' ? 'pend' : 'done'}">${x.status}</span></td>
       <td><button class="abtn" onclick="openShiftEdit(${x.staffId},'${key}')">修正</button></td></tr>`;
   }).join('');
-  const body = `
+  const dayEv = (db.events||[]).filter(e => e.date === key);
+  const evTop = dayEv.map(e => `<div style="margin-bottom:6px"><span class="star">★</span> <b>${esc(e.title)}</b>${e.memo ? ' ' + esc(e.memo) : ''}</div>`).join('');
+  const body = `${evTop}
     <div class="sub" style="margin-bottom:8px">キャスト${list.filter(x => (staffById(x.staffId)||{}).role==='キャスト').length}名 ／ スタッフ${list.filter(x => (staffById(x.staffId)||{}).role==='スタッフ').length}名${off.length ? ' ／ 休み ' + off.length + '名' : ''}</div>
     <div class="mx-wrap" style="max-height:52vh"><table class="mx day"><thead><tr><th class="mx-name">名前</th><th>出勤</th><th>同伴</th><th>状態</th><th></th></tr></thead>
     <tbody>${rowsHtml || '<tr><td colspan="5" class="empty">この日の出勤はありません</td></tr>'}</tbody></table></div>`;
@@ -776,8 +802,9 @@ function shiftCalHtml(){
     const others = work.length - casts.length;
     const chips = casts.slice(0,2).map(x => `<span class="tc-chip">${esc(nameOf(x.staffId))}</span>`).join('');
     const more = casts.length > 2 ? `<span class="tc-more">他${casts.length-2}名</span>` : '';
-    const cls = ['tc-day', work.length ? 'has' : '', key === today ? 'is-today' : '', col === 5 ? 'sat' : '', col === 6 ? 'sun' : ''].join(' ');
-    cells.push(`<button class="${cls}" onclick="pickShiftDay('${key}')">
+    const evs = (db.events||[]).filter(e => e.date === key);
+    const cls = ['tc-day', work.length ? 'has' : '', evs.length ? 'ev' : '', key === today ? 'is-today' : '', col === 5 ? 'sat' : '', col === 6 ? 'sun' : ''].join(' ');
+    cells.push(`<button class="${cls}" onclick="pickShiftDay('${key}')">${evs.length ? `<span class="tc-star" title="${esc(evs.map(e => e.title).join(' / '))}">★</span>` : ''}
       <span class="tc-date">${d}</span>
       <span class="tc-count">${work.length ? `<span class="tc-n">${casts.length}</span>${others ? `<span class="tc-s">(${others})</span>` : ''}` : '<span class="tc-none">—</span>'}</span>
       <span class="tc-chips">${chips}${more}</span>
@@ -1065,7 +1092,7 @@ const DEMO_NAMES = ['あいり','みく','ゆうな','のぞみ','ここね','�
 const DEMO_STAFF = ['デモ・副店長','デモ・ボーイ'];
 const DEMO_COUNT = [8,10,7,8,15,18,0];   // 月〜日のキャスト出勤人数（日は休み）
 const DEMO_DOBAN = ['はるか','ゆい','みお','ななせ'];
-function ensureArrays(){ db.staff=db.staff||[]; db.shifts=db.shifts||[]; db.records=db.records||[]; db.logs=db.logs||[]; }
+function ensureArrays(){ db.events=db.events||[]; db.staff=db.staff||[]; db.shifts=db.shifts||[]; db.records=db.records||[]; db.logs=db.logs||[]; }
 function seedDemo(){
   ensureArrays();
   if(db.staff.some(s => s.demo)){ toast('デモデータはすでに入っています', 'warn'); return; }
@@ -1094,6 +1121,10 @@ function seedDemo(){
   casts.slice(0, 10).forEach((c, j) => db.records.push({id:nid(), staffId:c.id, kind: j % 3 === 0 ? '同伴' : '通常',
     inAt: now - (60 + j*9)*60000, outAt: j < 6 ? null : now - (10 + j)*60000, source: j % 4 === 0 ? '手入力' : 'QR', memo:'', edited:false, demo:true}));
   db.records.push({id:nid(), staffId:staffs[0].id, kind:'通常', inAt: now - 120*60000, outAt:null, source:'QR', memo:'', edited:false, demo:true});
+  const td = dayKey(Date.now());
+  db.events.push({id:nid(), date:addDays(td,1), title:'ドリンク半額デー', memo:'', t:Date.now(), by:'管理者', demo:true});
+  db.events.push({id:nid(), date:addDays(td,3), title:'歓迎会', memo:'店内貸切', t:Date.now(), by:'管理者', demo:true});
+  db.events.push({id:nid(), date:addDays(td,9), title:'クリスマスイベント', memo:'', t:Date.now(), by:'管理者', demo:true});
   log('デモデータを入れました（キャスト50名・スタッフ2名・シフト4週分・打刻）');
   commit();
   ad.wk = base; toast('デモデータを入れました', 'ok');
@@ -1107,19 +1138,113 @@ function unseedDemo(){
     db.staff = db.staff.filter(s => !s.demo);
     db.shifts = db.shifts.filter(x => !x.demo);
     db.records = db.records.filter(r => !r.demo);
+    db.events = (db.events||[]).filter(e => !e.demo);
     log('デモデータを消しました'); commit();
     toast('デモデータを消しました', 'ok'); setAdminView('staff'); return true;
   }, true);
 }
 
-let ad = { view:'list', date: dayKey(Date.now()), q:'', kind:'すべて', status:'すべて', wk: mondayOf(Date.now()) };
+let ad = { view:'home', date: dayKey(Date.now()), q:'', kind:'すべて', status:'すべて', wk: mondayOf(Date.now()) };
 
 function setAdminView(v){ ad.view = v; renderAdmin(); }
 function renderAdminIfOpen(){ if($('admin').classList.contains('show')) refreshAdminList(); }
 
+/* ===== イベント登録 ===== */
+function eventShell(){
+  const today = dayKey(Date.now());
+  $('ahead').innerHTML = `<div><div style="font-size:11px;letter-spacing:.2em;color:#c9a96e">Members Noble ／ 管理</div><div class="ttl">イベント登録</div></div>`;
+  const list = (db.events||[]).slice().sort((a,b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+  const rows = list.map(e => `<tr><td>${dayLabel(e.date)}</td><td><span class="star">★</span> <b>${esc(e.title)}</b></td><td>${esc(e.memo||'')}</td><td><button class="abtn danger" onclick="delEvent(${e.id})">削除</button></td></tr>`).join('');
+  $('abody').innerHTML = `
+    <div class="card" style="max-width:720px">
+      <div class="hd">イベントを登録</div>
+      <div class="ev-form">
+        <label>日付<input class="inp" type="date" id="evD" value="${ad.evDate || today}"></label>
+        <label>タイトル<input class="inp" id="evT" maxlength="40" placeholder="例：クリスマスパーティー"></label>
+        <label>内容メモ（任意）<input class="inp" id="evM" maxlength="80" placeholder="例：店内貸切"></label>
+        <div><button class="abtn dark" onclick="addEvent()">★ 登録する</button></div>
+      </div>
+      <div class="sub" style="margin-top:8px">登録した日は、シフト管理のカレンダーに ★ が付きます。</div>
+    </div>
+    <table class="fit" style="margin-top:14px"><thead><tr><th>日付</th><th>イベント</th><th>メモ</th><th></th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="4" class="empty">イベントはまだありません</td></tr>'}</tbody></table>`;
+}
+function addEvent(){
+  const date = $('evD').value, title = $('evT').value.trim(), memo = $('evM').value.trim();
+  if(!date){ toast('日付を入れてください', 'warn'); return; }
+  if(!title){ toast('タイトルを入れてください', 'warn'); return; }
+  ensureArrays();
+  db.events.push({id:nid(), date, title, memo, t:Date.now(), by:'管理者'});
+  log(`イベント登録：${dayLabel(date)} ${title}`); commit();
+  ad.evDate = date; toast('イベントを登録しました', 'ok'); eventShell();
+}
+function delEvent(id){
+  const e = (db.events||[]).find(x => x.id === id); if(!e) return;
+  openModal('イベントを削除', `<p style="margin:0">「${esc(e.title)}」（${dayLabel(e.date)}）を削除します。</p>`, '削除', () => {
+    db.events = db.events.filter(x => x.id !== id);
+    log(`イベント削除：${e.title}`); commit(); toast('削除しました', 'ok'); eventShell(); return true;
+  }, true);
+}
+
+/* ===== 管理TOP ===== */
+const hmOf = t => { const j = new Date(t + 32400000); return pad2(j.getUTCHours()) + ':' + pad2(j.getUTCMinutes()); };
+function homeShell(){
+  const today = dayKey(Date.now());
+  const wkStart = mondayOf(Date.now()), wkEnd = addDays(wkStart, 6);
+  const nxStart = addDays(wkStart, 7), nxEnd = addDays(wkStart, 13);
+  const roleOf = id => (staffById(id) || {}).role;
+  const jst = new Date(Date.now() + 32400000);
+  const nowHM = pad2(jst.getUTCHours()) + ':' + pad2(jst.getUTCMinutes());
+  const events = (db.events || []).slice().sort((a,b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+  const upcoming = events.filter(e => e.date >= today);
+  const soon = upcoming.filter(e => e.date <= addDays(today, 2));
+  const todayShifts = db.shifts.filter(x => x.date === today && !x.off && x.start && x.end).sort((a,b) => a.start < b.start ? -1 : 1);
+  const todayCast = todayShifts.filter(x => roleOf(x.staffId) === 'キャスト').length;
+  const todayStaff = todayShifts.length - todayCast;
+  const clockedIn = id => db.records.some(r => r.staffId === id && dayKey(r.inAt) === today);
+  const notIn = todayShifts.filter(x => x.start <= nowHM && !clockedIn(x.staffId));
+  const onNow = db.records.filter(r => r.outAt === null).length;
+  const pendWk = db.shifts.filter(x => x.date >= wkStart && x.date <= wkEnd && x.status === '申請中').length;
+  const pendNx = db.shifts.filter(x => x.date >= nxStart && x.date <= nxEnd && x.status === '申請中').length;
+  const nxCount = db.shifts.filter(x => x.date >= nxStart && x.date <= nxEnd && !x.off).length;
+
+  const rem = [];
+  if(pendWk) rem.push(['申請', `今週の申請中シフトが${pendWk}件あります`, `ad.wk='${wkStart}';setAdminView('shift')`, '反映する']);
+  if(pendNx) rem.push(['申請', `来週（${dayLabel(nxStart)}〜）の申請中シフトが${pendNx}件あります`, `ad.wk='${nxStart}';setAdminView('shift')`, '確認する']);
+  if(!nxCount) rem.push(['シフト', '来週のシフトがまだ入っていません', `ad.wk='${nxStart}';setAdminView('shift')`, 'シフトを開く']);
+  if(notIn.length) rem.push(['未出勤', `予定時刻を過ぎても未出勤のキャストが${notIn.length}名います（${notIn.slice(0,3).map(x => nameOf(x.staffId)).join('・')}${notIn.length > 3 ? ' など' : ''}）`, `setAdminView('list')`, '出退勤を見る']);
+  soon.forEach(e => rem.push(['イベント', `${dayLabel(e.date)}「${e.title}」があります`, `setAdminView('event')`, 'イベントを見る']));
+  const remHtml = rem.length ? rem.map(r => `<div class="rem"><span class="tag2">${esc(r[0])}</span><div style="flex:1">${esc(r[1])}</div><button class="abtn" onclick="${r[2]}">${esc(r[3])}</button></div>`).join('') : '<div class="sub">今はリマインドはありません</div>';
+
+  const todayRows = todayShifts.slice(0, 14).map(x => `<tr><td><b>${esc(nameOf(x.staffId))}</b></td><td>${esc(shiftShort(x))}</td><td>${x.doban ? esc(x.doban) : '<span class="mx-e">―</span>'}</td><td>${clockedIn(x.staffId) ? '<span class="st done">出勤済</span>' : '<span class="st">未</span>'}</td></tr>`).join('');
+  const todayMore = todayShifts.length > 14 ? `<div class="sub" style="margin-top:6px">ほか${todayShifts.length - 14}名（シフト管理で確認）</div>` : '';
+  const evHtml = upcoming.slice(0, 6).map(e => `<div class="rem"><span class="star">★</span><div style="flex:1"><b>${dayLabel(e.date)}</b> ${esc(e.title)}${e.memo ? ` <span class="mx-e">${esc(e.memo)}</span>` : ''}</div></div>`).join('') || '<div class="sub">これから予定のイベントはありません</div>';
+  const logHtml = db.logs.slice(0, 6).map(l => `<div class="rem"><span class="mx-e" style="width:44px">${hmOf(l.t)}</span><div style="flex:1">${esc(l.text)}</div></div>`).join('') || '<div class="sub">まだ操作はありません</div>';
+
+  $('ahead').innerHTML = `<div><div style="font-size:11px;letter-spacing:.2em;color:#c9a96e">Members Noble ／ 管理TOP</div><div class="ttl">${dayLabel(today)} の状況</div></div>
+    <div class="quick"><button class="abtn dark" onclick="openRecord(null)">＋ 手入力で打刻</button><button class="abtn" onclick="setAdminView('shift')">シフト管理</button><button class="abtn" onclick="setAdminView('event')">★ イベント登録</button><button class="abtn" onclick="setAdminView('qr')">QRを表示</button></div>`;
+  $('abody').innerHTML = `
+    <div class="kpis">
+      <div class="kpi"><div class="k">今日の出勤予定</div><div class="v">${todayCast}<small>キャスト</small> <span class="vs">（${todayStaff}）</span></div></div>
+      <div class="kpi"><div class="k">今出勤中（打刻）</div><div class="v">${onNow}<small>名</small></div></div>
+      <div class="kpi"><div class="k">今週の申請中シフト</div><div class="v">${pendWk}<small>件</small></div></div>
+      <div class="kpi"><div class="k">これからのイベント</div><div class="v">${upcoming.length}<small>件</small></div></div>
+    </div>
+    <div class="home-grid">
+      <div class="card"><div class="hd">リマインド</div>${remHtml}</div>
+      <div class="card"><div class="hd"><span>今日の出勤</span><button class="abtn" onclick="pickShiftDay('${today}')">シフトを開く</button></div>
+        ${todayShifts.length ? `<table class="fit"><thead><tr><th>名前</th><th>出勤</th><th>同伴</th><th>打刻</th></tr></thead><tbody>${todayRows}</tbody></table>${todayMore}` : '<div class="sub">今日の出勤はありません</div>'}
+      </div>
+      <div class="card"><div class="hd"><span>イベント</span><button class="abtn" onclick="setAdminView('event')">登録する</button></div>${evHtml}</div>
+      <div class="card"><div class="hd">最近の操作</div>${logHtml}</div>
+    </div>`;
+}
+
 function renderAdmin(){
   document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.v === ad.view));
-  if(ad.view === 'list') listShell();
+  if(ad.view === 'home') homeShell();
+  else if(ad.view === 'event') eventShell();
+  else if(ad.view === 'list') listShell();
   else if(ad.view === 'staff') staffShell();
   else if(ad.view === 'shift') shiftShell();
   else if(ad.view === 'qr') qrShell();
