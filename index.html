@@ -392,6 +392,60 @@ thead .mx-name{z-index:3;background:#faf9f6}
 #clock{display:flex;flex-direction:column;align-items:flex-end;background:#0e0f12;color:#ffb432;border:1px solid rgba(201,169,110,.45);border-radius:10px;padding:6px 14px;font-family:'Courier New',Consolas,monospace;font-variant-numeric:tabular-nums;box-shadow:inset 0 0 12px rgba(255,180,50,.12),0 2px 8px rgba(0,0,0,.18);flex-shrink:0;pointer-events:none}
 #clock .dg-date{font-size:12px;color:#f3ead3;letter-spacing:.04em;font-family:-apple-system,'Hiragino Sans',sans-serif}
 #clock .dg-time{font-size:24px;font-weight:700;letter-spacing:.08em;text-shadow:0 0 8px rgba(255,180,50,.6)}
+/* 管理TOP v2 */
+.hero{background:radial-gradient(circle at 88% 15%,rgba(201,169,110,.28),transparent 45%),linear-gradient(135deg,#121216,#2b2236 65%,#3a2c1c);color:#f5f1e8;border-radius:20px;padding:24px 26px;display:grid;grid-template-columns:1.2fr 1fr;gap:20px;align-items:center;margin-bottom:14px;box-shadow:0 18px 40px rgba(20,18,28,.25)}
+.hero .kick{font-size:11px;letter-spacing:.24em;color:#c9a96e}
+.hero .date{font-size:30px;font-weight:800;margin-top:4px;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.hero .date small{font-size:14px;color:#c9a96e;margin-left:10px;font-weight:700}
+.status{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:8px 14px;border-radius:999px;font-weight:800;font-size:15px}
+.status i{width:9px;height:9px;border-radius:50%;background:currentColor;box-shadow:0 0 0 4px rgba(255,255,255,.07)}
+.status.open{background:rgba(93,217,140,.16);color:#8ef0b4}
+.status.wait{background:rgba(245,200,105,.16);color:#f5c869}
+.status.closed{background:rgba(255,255,255,.08);color:#c9c6cf}
+.status-sub{font-size:13px;color:#d8d3c8;margin-top:8px}
+.hero-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.hn{background:rgba(255,255,255,.06);border:1px solid rgba(201,169,110,.25);border-radius:14px;padding:12px}
+.hn .k{font-size:11px;color:#c9c6cf}
+.hn .v{font-size:32px;font-weight:800;background:linear-gradient(90deg,#fff1c9,#c9a96e);-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums;margin-top:4px}
+.hn .v small{font-size:12px;margin-left:3px;-webkit-text-fill-color:#c9c6cf}
+.tv2{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}
+.span5{grid-column:span 5}.span6{grid-column:span 6}.span7{grid-column:span 7}
+.tile{background:#fff;border:1px solid #e8e4dc;border-radius:16px;padding:16px 18px;box-shadow:0 6px 18px rgba(20,20,24,.05);min-width:0}
+.tile h4{margin:0 0 12px;font-size:13px;font-weight:800;color:#1d1c20;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.todo-i{display:flex;gap:12px;align-items:center;padding:11px 12px;border-radius:12px;background:#fbfaf7;border-left:4px solid #c9a96e;margin-bottom:8px;font-size:13px}
+.todo-i.urgent{border-left-color:#c0392b;background:#fdf3f2}
+.todo-i.ok{border-left-color:#2f9e5b;background:#f1faf5}
+.todo-i .t{font-weight:800;color:#1d1c20}
+.todo-i .s{color:#6e6b73;font-size:12px;margin-top:2px}
+.todo-i .btn{margin-left:auto;white-space:nowrap}
+.hbars{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;align-items:end;height:180px}
+.hb{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px}
+.hb .n{font-size:17px;font-weight:800;color:#1d1c20;font-variant-numeric:tabular-nums}
+.hb .bar{width:100%;max-width:60px;border-radius:10px 10px 4px 4px;background:linear-gradient(180deg,#f5d28a,#b8914f);box-shadow:inset 0 -6px 10px rgba(0,0,0,.12);min-height:4px}
+.hb .l{font-size:12px;color:#6e6b73;font-weight:700}
+.wbars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:180px}
+.wb{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;cursor:pointer;background:none;border:none;padding:0;gap:6px;min-width:0}
+.wb .n{font-size:15px;font-weight:800;color:#1d1c20;font-variant-numeric:tabular-nums}
+.wb .bar{width:100%;max-width:46px;border-radius:9px 9px 4px 4px;background:linear-gradient(180deg,#3a2c1c,#141418);min-height:4px;transition:filter .15s}
+.wb.sat .bar{background:linear-gradient(180deg,#8fb3e0,#4a6fa5)}
+.wb.sun .bar{background:linear-gradient(180deg,#e8a0a0,#b64242)}
+.wb.closed .bar{background:#e6e2da}
+.wb .l{font-size:12px;color:#6e6b73;font-weight:700;white-space:nowrap}
+.wb.today .l{color:#1d1c20;text-decoration:underline;text-underline-offset:3px}
+.wb:hover .bar{filter:brightness(1.25)}
+.who{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f0ede6;font-size:13px}
+.who .av{width:30px;height:30px;border-radius:50%;color:#fff;display:grid;place-items:center;font-weight:800;font-size:12px;flex-shrink:0}
+.who .el{margin-left:auto;font-size:12px;color:#6e6b73;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ev-i{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #f0ede6;font-size:13px}
+.ev-i .cd{margin-left:auto;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:#fdf6e6;color:#8a6417;white-space:nowrap}
+.ev-i .cd.live{background:#1d1c20;color:#f5c869}
+.qa{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.qa button{min-height:64px;border-radius:14px;border:1px solid #e2dfd6;background:#fff;font-weight:800;font-size:14px;color:#1d1c20;cursor:pointer;box-shadow:0 4px 12px rgba(20,20,24,.05);transition:transform .12s}
+.qa button:hover{transform:translateY(-2px)}
+.qa button.main{background:linear-gradient(135deg,#1d1c20,#3a2c1c);color:#f5d28a;border-color:#3a2c1c}
+@media (max-width:1024px){.span5,.span6,.span7{grid-column:span 12}.qa{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:700px){.hero{grid-template-columns:1fr;padding:18px}.hero .date{font-size:22px}.hn .v{font-size:26px}.hbars,.wbars{height:150px;gap:5px}.qa{grid-template-columns:repeat(2,1fr)}}
+
 /* 日付の入力欄を触りやすく */
 input[type=date]{min-height:44px;font-size:16px;padding:8px 12px;cursor:pointer;min-width:190px}
 .ev-form input[type=date]{width:100%;max-width:320px}
@@ -1195,57 +1249,118 @@ function delEvent(id){
   }, true);
 }
 
-/* ===== 管理TOP ===== */
+/* ===== 管理TOP（今の状況・要対応・今夜の出勤・今週） ===== */
 const hmOf = t => { const j = new Date(t + 32400000); return pad2(j.getUTCHours()) + ':' + pad2(j.getUTCMinutes()); };
+const tmin = s => { const [h, m] = String(s).split(':').map(Number); return h * 60 + (m || 0); };
 function homeShell(){
+  const jst = new Date(Date.now() + 32400000);
   const today = dayKey(Date.now());
+  const nowMin = jst.getUTCHours() * 60 + jst.getUTCMinutes();
+  const dow = jst.getUTCDay();                       // 0=日
+  const isClosed = dow === 0 || dow === 1;           // 定休日 日・月
+  const OPEN = 20 * 60, CLOSE = 24 * 60 + 30;        // 営業 20:00〜24:30
+  const DW = ['日','月','火','水','木','金','土'];
+  const roleOf = id => (staffById(id) || {}).role;
+  const castsOn = d => db.shifts.filter(x => x.date === d && !x.off && x.start && x.end && roleOf(x.staffId) === 'キャスト');
+  const staffOn = d => db.shifts.filter(x => x.date === d && !x.off && x.start && x.end && roleOf(x.staffId) !== 'キャスト');
+  const todayCasts = castsOn(today).sort((a,b) => a.start < b.start ? -1 : 1);
+  const todayStaff = staffOn(today);
+  const clockedIn = (id, d) => db.records.some(r => r.staffId === id && dayKey(r.inAt) === d);
+  const inNow = db.records.filter(r => r.outAt === null).sort((a,b) => a.inAt - b.inAt);
+  const notIn = todayCasts.filter(x => tmin(x.start) <= nowMin && !clockedIn(x.staffId, today));
+  const longIn = inNow.filter(r => Date.now() - r.inAt > 8 * 3600000);
   const wkStart = mondayOf(Date.now()), wkEnd = addDays(wkStart, 6);
   const nxStart = addDays(wkStart, 7), nxEnd = addDays(wkStart, 13);
-  const roleOf = id => (staffById(id) || {}).role;
-  const jst = new Date(Date.now() + 32400000);
-  const nowHM = pad2(jst.getUTCHours()) + ':' + pad2(jst.getUTCMinutes());
-  const events = (db.events || []).slice().sort((a,b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
-  const upcoming = events.filter(e => evEnd(e) >= today);
-  const soon = upcoming.filter(e => e.date <= addDays(today, 2));
-  const todayShifts = db.shifts.filter(x => x.date === today && !x.off && x.start && x.end).sort((a,b) => a.start < b.start ? -1 : 1);
-  const todayCast = todayShifts.filter(x => roleOf(x.staffId) === 'キャスト').length;
-  const todayStaff = todayShifts.length - todayCast;
-  const clockedIn = id => db.records.some(r => r.staffId === id && dayKey(r.inAt) === today);
-  const notIn = todayShifts.filter(x => x.start <= nowHM && !clockedIn(x.staffId));
-  const onNow = db.records.filter(r => r.outAt === null).length;
   const pendWk = db.shifts.filter(x => x.date >= wkStart && x.date <= wkEnd && x.status === '申請中').length;
   const pendNx = db.shifts.filter(x => x.date >= nxStart && x.date <= nxEnd && x.status === '申請中').length;
   const nxCount = db.shifts.filter(x => x.date >= nxStart && x.date <= nxEnd && !x.off).length;
+  const events = (db.events || []).slice().sort((a,b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+  const upcoming = events.filter(e => evEnd(e) >= today);
 
-  const rem = [];
-  if(pendWk) rem.push(['申請', `今週の申請中シフトが${pendWk}件あります`, `ad.wk='${wkStart}';setAdminView('shift')`, '反映する']);
-  if(pendNx) rem.push(['申請', `来週（${dayLabel(nxStart)}〜）の申請中シフトが${pendNx}件あります`, `ad.wk='${nxStart}';setAdminView('shift')`, '確認する']);
-  if(!nxCount) rem.push(['シフト', '来週のシフトがまだ入っていません', `ad.wk='${nxStart}';setAdminView('shift')`, 'シフトを開く']);
-  if(notIn.length) rem.push(['未出勤', `予定時刻を過ぎても未出勤のキャストが${notIn.length}名います（${notIn.slice(0,3).map(x => nameOf(x.staffId)).join('・')}${notIn.length > 3 ? ' など' : ''}）`, `setAdminView('list')`, '出退勤を見る']);
-  soon.forEach(e => rem.push(['イベント', `${evLabel(e)}「${e.title}」があります`, `setAdminView('event')`, 'イベントを見る']));
-  const remHtml = rem.length ? rem.map(r => `<div class="rem"><span class="tag2">${esc(r[0])}</span><div style="flex:1">${esc(r[1])}</div><button class="abtn" onclick="${r[2]}">${esc(r[3])}</button></div>`).join('') : '<div class="sub">今はリマインドはありません</div>';
+  // 営業状態
+  let stCls, stText, stSub;
+  if(isClosed){ stCls = 'closed'; stText = '定休日'; stSub = '次の営業は火曜 20:00〜'; }
+  else if(nowMin < OPEN){ stCls = 'wait'; stText = '開店前'; stSub = `開店まで あと${Math.floor((OPEN - nowMin) / 60)}時間${(OPEN - nowMin) % 60}分`; }
+  else if(nowMin <= CLOSE){ stCls = 'open'; stText = '営業中'; stSub = `閉店（24:30）まで あと${Math.floor((CLOSE - nowMin) / 60)}時間${(CLOSE - nowMin) % 60}分`; }
+  else { stCls = 'closed'; stText = '本日の営業は終了'; stSub = 'お疲れさまでした'; }
 
-  const todayRows = todayShifts.slice(0, 14).map(x => `<tr><td><b>${esc(nameOf(x.staffId))}</b></td><td>${esc(shiftShort(x))}</td><td>${x.doban ? esc(x.doban) : '<span class="mx-e">―</span>'}</td><td>${clockedIn(x.staffId) ? '<span class="st done">出勤済</span>' : '<span class="st">未</span>'}</td></tr>`).join('');
-  const todayMore = todayShifts.length > 14 ? `<div class="sub" style="margin-top:6px">ほか${todayShifts.length - 14}名（シフト管理で確認）</div>` : '';
-  const evHtml = upcoming.slice(0, 6).map(e => `<div class="rem"><span class="star">★</span><div style="flex:1"><b>${evLabel(e)}</b> ${esc(e.title)}${e.memo ? ` <span class="mx-e">${esc(e.memo)}</span>` : ''}</div></div>`).join('') || '<div class="sub">これから予定のイベントはありません</div>';
-  const logHtml = db.logs.slice(0, 6).map(l => `<div class="rem"><span class="mx-e" style="width:44px">${hmOf(l.t)}</span><div style="flex:1">${esc(l.text)}</div></div>`).join('') || '<div class="sub">まだ操作はありません</div>';
+  // 要対応
+  const todo = [];
+  if(longIn.length) todo.push(['urgent', '退勤の打刻忘れの可能性', `8時間以上、出勤中のまま：${longIn.slice(0,3).map(r => nameOf(r.staffId)).join('・')}`, `setAdminView('list')`, '出退勤を見る']);
+  if(notIn.length && !isClosed) todo.push(['urgent', `未出勤 ${notIn.length}名`, `予定時刻を過ぎても出勤していません：${notIn.slice(0,3).map(x => nameOf(x.staffId)).join('・')}${notIn.length > 3 ? ' ほか' : ''}`, `setAdminView('list')`, '出退勤を見る']);
+  if(!nxCount) todo.push(['urgent', '来週のシフトが未入力', `${dayLabel(nxStart)}〜の週に、まだ出勤が入っていません`, `ad.wk='${nxStart}';setAdminView('shift')`, 'シフトを入れる']);
+  if(pendWk) todo.push(['info', `今週の申請中シフト ${pendWk}件`, '店側で反映すると、キャストに確定します', `ad.wk='${wkStart}';setAdminView('shift')`, '反映する']);
+  if(pendNx) todo.push(['info', `来週の申請中シフト ${pendNx}件`, `${dayLabel(nxStart)}〜の週の申請です`, `ad.wk='${nxStart}';setAdminView('shift')`, '確認する']);
+  upcoming.filter(e => e.date <= addDays(today, 3)).forEach(e => todo.push(['info', `${e.title}`, `${evLabel(e)}（★イベント）`, `setAdminView('event')`, '見る']));
+  if(!todo.length) todo.push(['ok', 'いまやることはありません', '落ち着いています', null, '']);
+  const todoHtml = todo.slice(0, 7).map(t => `<div class="todo-i ${t[0]}"><div><div class="t">${esc(t[1])}</div><div class="s">${esc(t[2])}</div></div>${t[3] ? `<button class="abtn btn" onclick="${t[3]}">${esc(t[4])}</button>` : ''}</div>`).join('');
 
-  $('ahead').innerHTML = `<div><div style="font-size:11px;letter-spacing:.2em;color:#c9a96e">Members Noble ／ 管理TOP</div><div class="ttl">${dayLabel(today)} の状況</div></div>
-    <div class="quick"><button class="abtn dark" onclick="openRecord(null)">＋ 手入力で打刻</button><button class="abtn" onclick="setAdminView('shift')">シフト管理</button><button class="abtn" onclick="setAdminView('event')">★ イベント登録</button><button class="abtn" onclick="setAdminView('qr')">QRを表示</button></div>`;
+  // 今夜の出勤（時間帯ごとの人数）
+  const slots = [20, 21, 22, 23, 24];
+  const counts = slots.map(s => todayCasts.filter(x => tmin(x.start) <= s * 60 && s * 60 < tmin(x.end)).length);
+  const maxC = Math.max(1, ...counts);
+  const hourHtml = slots.map((s, i) => `<div class="hb"><div class="n">${counts[i]}</div><div class="bar" style="height:${Math.round(counts[i] / maxC * 100)}%"></div><div class="l">${s === 24 ? '24:00' : s + ':00'}</div></div>`).join('');
+
+  // 今週（7日）
+  const wk = [...Array(7)].map((_, i) => addDays(today, i));
+  const wkHtml = wk.map(d => {
+    const n = castsOn(d).length, dw = parseKey(d).getDay(), closed = dw === 0 || dw === 1;
+    const mx = Math.max(1, ...wk.map(x => castsOn(x).length));
+    return `<button class="wb ${dw === 6 ? 'sat' : ''} ${dw === 0 ? 'sun' : ''} ${closed ? 'closed' : ''} ${d === today ? 'today' : ''}" onclick="pickShiftDay('${d}')" title="${dayLabel(d)}">
+      <div class="n">${closed && !n ? '休' : n}</div><div class="bar" style="height:${closed && !n ? 4 : Math.max(6, Math.round(n / mx * 100))}%"></div><div class="l">${DW[dw]} ${+d.slice(8)}</div></button>`;
+  }).join('');
+
+  // 今出勤中
+  const COLORS = ['#2a2233,#c9a96e', '#3a2c1c,#f5d28a', '#1d1c20,#8fb3e0', '#2b1d24,#e8a0a0'];
+  const inHtml = inNow.slice(0, 8).map((r, i) => {
+    const mins = Math.max(0, Math.floor((Date.now() - r.inAt) / 60000));
+    return `<div class="who"><span class="av" style="background:linear-gradient(135deg,${COLORS[i % 4]})">${esc(nameOf(r.staffId).slice(0,1))}</span><div><b>${esc(nameOf(r.staffId))}</b> <span class="mx-e">${esc(r.kind)}</span></div><div class="el">${Math.floor(mins / 60)}時間${mins % 60}分 経過</div></div>`;
+  }).join('') + (inNow.length > 8 ? `<div class="sub" style="margin-top:6px">ほか${inNow.length - 8}名</div>` : '') || '<div class="sub">今出勤中の人はいません</div>';
+
+  // イベント
+  const evHtml = upcoming.slice(0, 5).map(e => {
+    const live = e.date <= today && today <= evEnd(e);
+    const days = Math.round((parseKey(e.date) - parseKey(today)) / 86400000);
+    const cd = live ? '開催中' : days === 0 ? '今日' : `あと${days}日`;
+    return `<div class="ev-i"><span class="star">★</span><div><b>${esc(e.title)}</b><div class="mx-e" style="font-size:12px">${evLabel(e)}${e.memo ? ' ・ ' + esc(e.memo) : ''}</div></div><span class="cd ${live ? 'live' : ''}">${cd}</span></div>`;
+  }).join('') || '<div class="sub">これから予定のイベントはありません</div>';
+
+  // 最近の操作
+  const logHtml = db.logs.slice(0, 6).map(l => `<div class="who" style="padding:6px 0"><span class="el" style="margin:0;width:44px">${hmOf(l.t)}</span><div style="flex:1">${esc(l.text)}</div></div>`).join('') || '<div class="sub">まだ操作はありません</div>';
+
+  $('ahead').innerHTML = `<div><div style="font-size:11px;letter-spacing:.2em;color:#c9a96e">Members Noble ／ 管理TOP</div><div class="ttl">今日の状況</div></div>`;
   $('abody').innerHTML = `
-    <div class="kpis">
-      <div class="kpi"><div class="k">今日の出勤予定</div><div class="v">${todayCast}<small>キャスト</small> <span class="vs">（${todayStaff}）</span></div></div>
-      <div class="kpi"><div class="k">今出勤中（打刻）</div><div class="v">${onNow}<small>名</small></div></div>
-      <div class="kpi"><div class="k">今週の申請中シフト</div><div class="v">${pendWk}<small>件</small></div></div>
-      <div class="kpi"><div class="k">これからのイベント</div><div class="v">${upcoming.length}<small>件</small></div></div>
-    </div>
-    <div class="home-grid">
-      <div class="card"><div class="hd">リマインド</div>${remHtml}</div>
-      <div class="card"><div class="hd"><span>今日の出勤</span><button class="abtn" onclick="pickShiftDay('${today}')">シフトを開く</button></div>
-        ${todayShifts.length ? `<table class="fit"><thead><tr><th>名前</th><th>出勤</th><th>同伴</th><th>打刻</th></tr></thead><tbody>${todayRows}</tbody></table>${todayMore}` : '<div class="sub">今日の出勤はありません</div>'}
+    <section class="hero">
+      <div>
+        <div class="kick">TODAY</div>
+        <div class="date">${jst.getUTCFullYear()}年${jst.getUTCMonth() + 1}月${jst.getUTCDate()}日<small>${DW[dow]}曜日</small></div>
+        <div class="status ${stCls}"><i></i>${stText}</div>
+        <div class="status-sub">${esc(stSub)}</div>
       </div>
-      <div class="card"><div class="hd"><span>イベント</span><button class="abtn" onclick="setAdminView('event')">登録する</button></div>${evHtml}</div>
-      <div class="card"><div class="hd">最近の操作</div>${logHtml}</div>
+      <div class="hero-nums">
+        <div class="hn"><div class="k">今日の出勤（キャスト）</div><div class="v">${todayCasts.length}<small>名</small></div></div>
+        <div class="hn"><div class="k">スタッフ</div><div class="v">${todayStaff.length}<small>名</small></div></div>
+        <div class="hn"><div class="k">今出勤中</div><div class="v">${inNow.length}<small>名</small></div></div>
+      </div>
+    </section>
+    <div class="qa" style="margin-bottom:14px">
+      <button class="main" onclick="openRecord(null)">＋ 手入力で打刻</button>
+      <button onclick="setAdminView('shift')">シフト管理</button>
+      <button onclick="setAdminView('event')">★ イベント登録</button>
+      <button onclick="setAdminView('list')">出退勤一覧</button>
+      <button onclick="setAdminView('qr')">店頭QRを表示</button>
+    </div>
+    <div class="tv2">
+      <div class="tile span5"><h4><span>要対応</span><span class="sub">${todo.filter(t => t[0] !== 'ok').length}件</span></h4>${todoHtml}</div>
+      <div class="tile span7"><h4><span>今夜の出勤人数（時間帯）</span><button class="abtn" onclick="pickShiftDay('${today}')">今日のシフトを開く</button></h4>
+        <div class="hbars">${hourHtml}</div>
+        <div class="sub" style="margin-top:8px">棒の高さは、その時刻に出勤しているキャストの人数です。</div></div>
+      <div class="tile span7"><h4><span>今週の出勤（キャスト数）</span><button class="abtn" onclick="ad.wk='${wkStart}';setAdminView('shift')">週の表を開く</button></h4>
+        <div class="wbars">${wkHtml}</div>
+        <div class="sub" style="margin-top:8px">日を押すと、その日の出勤が見られます。</div></div>
+      <div class="tile span5"><h4><span>今出勤中</span><span class="sub">${inNow.length}名</span></h4>${inHtml}</div>
+      <div class="tile span6"><h4><span>これからのイベント</span><button class="abtn" onclick="setAdminView('event')">登録する</button></h4>${evHtml}</div>
+      <div class="tile span6"><h4><span>最近の操作</span><button class="abtn" onclick="setAdminView('logs')">すべて見る</button></h4>${logHtml}</div>
     </div>`;
 }
 
