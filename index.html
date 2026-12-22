@@ -525,6 +525,18 @@ input[type=date]{min-height:44px;font-size:16px;padding:8px 12px;cursor:pointer;
   .m-app b{font-family:Georgia,"Times New Roman",serif;font-size:24px;font-weight:400;letter-spacing:.06em;color:#f3efe6}
   .m-app span{font-size:14px;color:#c9b58b;font-weight:700}
   #admin .body{font-size:15px}
+  .m-app{flex-direction:row;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px}
+  .m-app .mhd{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .m-app .mmenu{height:44px;padding:0 16px;border-radius:12px;border:1px solid #c9a96e;background:#3a2c1c;color:#f5d28a;font-size:16px;font-weight:800;font-family:inherit;flex:none}
+  #admin{padding-bottom:124px}
+  .side{padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+  .nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .nav button.mainb{height:46px;font-size:16px}
+  .side.more .nav{bottom:calc(124px + env(safe-area-inset-bottom))}
+  .qa button{display:flex;align-items:center;justify-content:center;text-align:center}
+  .hero{padding:16px}
+  .hero .date{font-size:20px}
+  .hero .kick{display:none}
   .top{padding:12px 14px;gap:10px;flex-direction:column;align-items:stretch}
   .ahead-in{flex-direction:column;align-items:stretch;gap:10px}
   .ttl{font-size:22px}
@@ -586,7 +598,6 @@ input[type=date]{min-height:44px;font-size:16px;padding:8px 12px;cursor:pointer;
     <div class="logo"><div class="m">members</div><div class="n">Noble</div><div class="p">PRIVATE LOUNGE</div></div>
     <nav class="nav">
       <button class="switch" onclick="showView('staff')">スタッフ画面（スマホ）へ</button>
-      <button class="mainb mbtn" onclick="toggleMoreMenu()">≡ メニュー</button>
       <button class="mainb" data-v="home" onclick="setAdminView('home')">TOP</button>
       <button class="mainb" data-v="list" onclick="setAdminView('list')">出退勤一覧</button>
       <button data-v="qrread" onclick="setAdminView('qrread')">出勤QR読み込み</button>
@@ -602,7 +613,7 @@ input[type=date]{min-height:44px;font-size:16px;padding:8px 12px;cursor:pointer;
     <div class="sideqr"><img data-qr="140" alt="店頭の共通QR"><div>出勤QR（店頭用）</div></div>
   </aside>
   <section class="main">
-    <div class="m-app"><b>Members Noble</b><span>勤怠・シフト管理（管理者）</span></div>
+    <div class="m-app"><div class="mhd"><b>Members Noble</b><span>勤怠・シフト管理（管理者）</span></div><button class="mmenu" onclick="toggleMoreMenu()">≡ メニュー</button></div>
     <header class="top"><div id="ahead" class="ahead-in"></div><div id="clock" aria-live="off"></div></header>
     <div class="body" id="abody"></div>
   </section>
