@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
+<script src="jsQR.js"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -695,21 +696,32 @@ function scanPunch(){
 
 let camStream = null, camTimer = null;
 async function camScan(){
-  if(!('BarcodeDetector' in window) || !navigator.mediaDevices){
-    toast('この端末ではカメラでQRを読めません。Chromeなど別のブラウザでお試しください', 'warn'); return;
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    toast('このブラウザではカメラを使えません。SafariかChromeの新しい版でお試しください', 'warn'); return;
   }
+  const det = ('BarcodeDetector' in window) ? new BarcodeDetector({formats:['qr_code']}) : null;
   try{
-    camStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
-    const v = $('cam'); v.srcObject = camStream; await v.play();
+    camStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}, audio:false});
+    const v = $('cam'); v.setAttribute('playsinline', ''); v.muted = true; v.srcObject = camStream; await v.play();
     $('camWrap').classList.add('show');
-    const det = new BarcodeDetector({formats:['qr_code']});
+    const cv = document.createElement('canvas'); const cx = cv.getContext('2d', {willReadFrequently:true});
     const loop = async () => {
       if(!$('camWrap').classList.contains('show')) return;
       try{
-        const codes = await det.detect(v);
-        if(codes.some(c => c.rawValue === db.shopQR)){ stopCam(); scanPunch(); return; }
+        let hit = false;
+        if(det){
+          const codes = await det.detect(v);
+          hit = codes.some(c => c.rawValue === db.shopQR);
+        } else if(window.jsQR && v.videoWidth){
+          cv.width = v.videoWidth; cv.height = v.videoHeight;
+          cx.drawImage(v, 0, 0, cv.width, cv.height);
+          const img = cx.getImageData(0, 0, cv.width, cv.height);
+          const code = window.jsQR(img.data, img.width, img.height, {inversionAttempts:'attemptBoth'});
+          hit = !!code && code.data === db.shopQR;
+        }
+        if(hit){ stopCam(); scanPunch(); return; }
       }catch(e){}
-      camTimer = setTimeout(loop, 300);
+      camTimer = setTimeout(loop, 250);
     };
     loop();
   }catch(e){
