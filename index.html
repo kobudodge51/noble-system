@@ -559,6 +559,7 @@ input[type=date]{min-height:44px;font-size:16px;padding:8px 12px;cursor:pointer;
       <button class="switch" onclick="showView('staff')">スタッフ画面（スマホ）へ</button>
       <button data-v="home" onclick="setAdminView('home')">TOP</button>
       <button data-v="list" onclick="setAdminView('list')">出退勤一覧</button>
+      <button data-v="qrread" onclick="setAdminView('qrread')">出勤QR読み込み</button>
       <button data-v="shift" onclick="setAdminView('shift')">シフト管理</button>
       <button data-v="event" onclick="setAdminView('event')">イベント登録</button>
       <button data-v="staff" onclick="setAdminView('staff')">スタッフ管理</button>
@@ -585,7 +586,7 @@ input[type=date]{min-height:44px;font-size:16px;padding:8px 12px;cursor:pointer;
 
 <div class="camwrap" id="camWrap">
   <video id="cam" playsinline muted></video>
-  <div class="sub" style="color:#d9d4c7">店頭の共通QRをカメラに向けてください</div>
+  <div class="sub" style="color:#d9d4c7">キャスト・スタッフの個人のQRをカメラに向けてください</div>
   <button class="btn" onclick="stopCam()">閉じる</button>
 </div>
 
@@ -1406,7 +1407,7 @@ function unseedDemo(){
 let ad = { view:'home', date: dayKey(Date.now()), q:'', kind:'すべて', status:'すべて', wk: mondayOf(Date.now()) };
 
 function setAdminView(v){ ad.view = v; renderAdmin(); }
-function renderAdminIfOpen(){ if($('admin').classList.contains('show')) refreshAdminList(); }
+function renderAdminIfOpen(){ if($('admin').classList.contains('show')) { refreshAdminList(); if(ad.view === 'qrread' && $('qrReadList')) $('qrReadList').innerHTML = qrReadListHtml(); } }
 
 /* ===== イベント登録 ===== */
 /* 終了日がないイベントは一日のイベント。期間のイベントは開始日〜終了日の全部の日に★が付く */
@@ -1577,6 +1578,7 @@ function renderAdmin(){
   else if(ad.view === 'qr') qrShell();
   else if(ad.view === 'iconset') iconSetShell();
   else if(ad.view === 'castqr') castQrShell();
+  else if(ad.view === 'qrread') qrReadShell();
   else logShell();
   paintQR();
 }
@@ -1736,6 +1738,21 @@ function pickIconFile(input){
 function clearIcon(id){
   const s = staffById(id); if(!s) return;
   s.icon = null; log(`アイコン削除：${s.name}`); commit(); staffShell();
+}
+/* 出勤QR読み込み（管理画面のメニュー）：キャスト・スタッフの個人QRを読むと出勤・退勤 */
+function qrReadShell(){
+  $('ahead').innerHTML = `<div><div style="font-size:11px;letter-spacing:.2em;color:#c9a96e">Members Noble ／ 管理</div><div class="ttl">出勤QR読み込み</div></div>`;
+  $('abody').innerHTML = `<div class="card" style="text-align:center;padding:28px 16px">
+      <div class="hd" style="justify-content:center">キャスト・スタッフのQRを読み込む</div>
+      <div class="sub" style="margin-bottom:18px">カメラに個人のQRを映すと、出勤（出勤中なら退勤）を記録します。</div>
+      <button class="btn fill" style="min-height:64px;font-size:18px;min-width:min(320px,90%)" onclick="camScan()">カメラを起動</button>
+    </div>
+    <div class="card" style="margin-top:14px"><div class="hd">読み込みの記録（新しい順）</div><div id="qrReadList">${qrReadListHtml()}</div></div>`;
+}
+function qrReadListHtml(){
+  const last = db.records.filter(r => r.source === 'QR')
+    .sort((a,b) => Math.max(b.inAt, b.outAt || 0) - Math.max(a.inAt, a.outAt || 0)).slice(0, 30);
+  return last.map(r => `<div class="rem"><span class="mx-e" style="width:44px">${hmOf(r.outAt || r.inAt)}</span><div style="flex:1"><b>${esc(nameOf(r.staffId))}</b> ${r.outAt ? '退勤' : '出勤'} <span class="mx-e">${esc(r.kind)}</span></div></div>`).join('') || '<div class="sub">まだ読み込みはありません</div>';
 }
 function castQrShell(){
   ensureTokens();
