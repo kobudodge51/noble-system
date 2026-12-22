@@ -21,7 +21,7 @@ button:disabled{opacity:.35;cursor:not-allowed}
 .tabs{display:flex;gap:8px;justify-content:center;padding:12px;background:#d6d1c6;position:sticky;top:0;z-index:20}
 .tab{padding:8px 18px;border-radius:999px;border:1px solid #6b675d;background:transparent;color:#2a2823}
 .tab.on{background:#2a2823;color:#f5f1e8;border-color:#2a2823}
-#staff{display:none;width:390px;max-width:100%;margin:18px auto;min-height:820px;background:var(--ink);color:var(--text);border-radius:28px;padding:24px 20px;flex-direction:column;gap:14px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+#staff{position:relative;z-index:1;display:none;width:390px;max-width:100%;margin:18px auto;min-height:820px;background:var(--ink);color:var(--text);border-radius:28px;padding:24px 20px;flex-direction:column;gap:14px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
 #staff.show{display:flex}
 .logo{text-align:center;color:var(--text);line-height:1}
 .logo .m{font-family:Georgia,"Times New Roman",serif;font-size:13px;letter-spacing:.3em;color:#d9d4c7}
@@ -790,9 +790,20 @@ html,body{overflow-x:hidden;max-width:100%}
 .box .wdb,.box .pchip{background:#fff;color:#1d1c20;border:1px solid #d6d3ca}
 .box .wdb.on,.box .pbtn.on{background:#c9a96e;color:#141418;border-color:#c9a96e}
 .box .pchip button{color:#1d1c20}
+
+/* 背景：WebGL流体（スタッフ画面のみ。管理画面では出さない） */
+#paperbg,#fluid{display:none;position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:0;pointer-events:none}
+#paperbg>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#fluid{z-index:0}
+body.fluid-on{background:#141418}
+body.fluid-on #paperbg,body.fluid-on #fluid{display:block}
+body.fluid-on #staff{background:rgba(20,20,24,.6)}
+body.fluid-on #staff .card{background:rgba(26,26,34,.8)}
 </style>
 </head>
-<body>
+<body class="fluid-on">
+<div id="paperbg" aria-hidden="true"></div>
+<canvas id="fluid" aria-hidden="true"></canvas>
 
 <div id="staff" class="show"></div>
 <div id="alogin" class="alogin">
@@ -2395,11 +2406,195 @@ function showView(v){
   $('alogin').classList.remove('show');
   $('staff').classList.toggle('show', v === 'staff');
   $('admin').classList.toggle('show', v === 'admin');
+  document.body.classList.toggle('fluid-on', v === 'staff');
   if(v === 'admin') renderAdmin();
 }
 
 renderStaff();
 renderAdmin();
+</script>
+
+<script>
+/* WebGL流体シミュレーション（背景用・色はサイトの金と黒） */
+(function(){
+  const cv = document.getElementById('fluid');
+  const FLUID_ON = false; /* 実機で確認してから true にする */
+  if(!cv || !FLUID_ON || matchMedia('(prefers-reduced-motion: reduce)').matches){ if(cv) cv.style.display = 'none'; return; }
+  const gl = cv.getContext('webgl2', {alpha:true, premultipliedAlpha:true, antialias:false, depth:false, stencil:false, preserveDrawingBuffer:false});
+  if(!gl || !gl.getExtension('EXT_color_buffer_float')){ cv.style.display = 'none'; return; }
+  const SIM_BASE = 96, DYE_BASE = 384, VEL_DISS = 0.2, DYE_DISS = 0.55, CURL = 22, PRESS_ITER = 16;
+  const GOLD = [0.788, 0.663, 0.431];
+
+  const VS = `#version 300 es
+  precision highp float;
+  in vec2 aPosition;
+  uniform vec2 texelSize;
+  out vec2 vUv; out vec2 vL; out vec2 vR; out vec2 vT; out vec2 vB;
+  void main(){
+    vUv = aPosition * 0.5 + 0.5;
+    vL = vUv - vec2(texelSize.x, 0.0); vR = vUv + vec2(texelSize.x, 0.0);
+    vT = vUv + vec2(0.0, texelSize.y); vB = vUv - vec2(0.0, texelSize.y);
+    gl_Position = vec4(aPosition, 0.0, 1.0);
+  }`;
+  const HDR = `#version 300 es
+  precision highp float;
+  in vec2 vUv; in vec2 vL; in vec2 vR; in vec2 vT; in vec2 vB;
+  out vec4 outColor;
+  uniform sampler2D uTarget;
+  `;
+  const FS = {
+    splat: HDR + `uniform float aspectRatio; uniform vec3 color; uniform vec2 point; uniform float radius;
+      void main(){ vec2 p = vUv - point; p.x *= aspectRatio; vec3 s = exp(-dot(p,p)/radius) * color;
+        outColor = vec4(texture(uTarget, vUv).xyz + s, 1.0); }`,
+    advect: HDR + `uniform sampler2D uVelocity; uniform sampler2D uSource; uniform float dt; uniform float dissipation;
+      void main(){ vec2 coord = vUv - dt * texture(uVelocity, vUv).xy * vec2(vR.x - vUv.x, vT.y - vUv.y);
+        vec4 r = texture(uSource, coord); outColor = r / (1.0 + dissipation * dt); }`,
+    div: HDR + `uniform sampler2D uVelocity;
+      void main(){ float L = texture(uVelocity, vL).x, R = texture(uVelocity, vR).x;
+        float T = texture(uVelocity, vT).y, B = texture(uVelocity, vB).y;
+        vec2 C = texture(uVelocity, vUv).xy;
+        if(vL.x < 0.0) L = -C.x; if(vR.x > 1.0) R = -C.x;
+        if(vT.y > 1.0) T = -C.y; if(vB.y < 0.0) B = -C.y;
+        outColor = vec4(0.5 * (R - L + T - B), 0.0, 0.0, 1.0); }`,
+    curl: HDR + `uniform sampler2D uVelocity;
+      void main(){ float L = texture(uVelocity, vL).y, R = texture(uVelocity, vR).y;
+        float T = texture(uVelocity, vT).x, B = texture(uVelocity, vB).x;
+        outColor = vec4(0.5 * (R - L - T + B), 0.0, 0.0, 1.0); }`,
+    vort: HDR + `uniform sampler2D uVelocity; uniform sampler2D uCurl; uniform float curl; uniform float dt;
+      void main(){ float L = texture(uCurl, vL).x, R = texture(uCurl, vR).x;
+        float T = texture(uCurl, vT).x, B = texture(uCurl, vB).x; float C = texture(uCurl, vUv).x;
+        vec2 force = 0.5 * vec2(abs(T) - abs(B), abs(L) - abs(R));
+        force /= length(force) + 0.0001; force *= curl * C; force.y *= -1.0;
+        outColor = vec4(texture(uVelocity, vUv).xy + force * dt, 0.0, 1.0); }`,
+    pressure: HDR + `uniform sampler2D uPressure; uniform sampler2D uDivergence;
+      void main(){ float L = texture(uPressure, vL).x, R = texture(uPressure, vR).x;
+        float T = texture(uPressure, vT).x, B = texture(uPressure, vB).x;
+        float d = texture(uDivergence, vUv).x; outColor = vec4((L + R + B + T - d) * 0.25, 0.0, 0.0, 1.0); }`,
+    grad: HDR + `uniform sampler2D uPressure; uniform sampler2D uVelocity;
+      void main(){ float L = texture(uPressure, vL).x, R = texture(uPressure, vR).x;
+        float T = texture(uPressure, vT).x, B = texture(uPressure, vB).x;
+        vec2 v = texture(uVelocity, vUv).xy - vec2(R - L, T - B); outColor = vec4(v, 0.0, 1.0); }`,
+    clear: HDR + `uniform float value;
+      void main(){ outColor = value * texture(uTarget, vUv); }`,
+    disp: HDR + `void main(){ vec3 c = clamp(texture(uTarget, vUv).rgb, 0.0, 1.0); outColor = vec4(c, max(c.r, max(c.g, c.b))); }`
+  };
+
+  function sh(type, src){ const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+  function prog(fs){
+    const p = gl.createProgram();
+    gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
+    gl.bindAttribLocation(p, 0, 'aPosition'); gl.linkProgram(p);
+    if(!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    return p;
+  }
+  const P = {}; for(const k in FS) P[k] = prog(FS[k]);
+  const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+  function fbo(w, h){
+    const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+    const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    gl.clearColor(0,0,0,1); gl.clear(gl.COLOR_BUFFER_BIT);
+    return {tex, fbo:f, w, h, tx:1/w, ty:1/h};
+  }
+  function dbl(w, h){
+    let a = fbo(w, h), b = fbo(w, h);
+    return {w, h, tx:a.tx, ty:a.ty, get read(){ return a; }, get write(){ return b; }, swap(){ const t = a; a = b; b = t; }};
+  }
+  function dims(base){
+    const asp = cv.width / cv.height;
+    return asp >= 1 ? [Math.round(base * asp), base] : [base, Math.round(base / asp)];
+  }
+  let vel, dye, curlF, divF, pres;
+  function init(){
+    const [sw, sh_] = dims(SIM_BASE), [dw, dh] = dims(DYE_BASE);
+    vel = dbl(sw, sh_); dye = dbl(dw, dh); curlF = fbo(sw, sh_); divF = fbo(sw, sh_); pres = dbl(sw, sh_);
+  }
+  function resize(){
+    const w = Math.max(1, Math.round(innerWidth)), h = Math.max(1, Math.round(innerHeight));
+    if(cv.width === w && cv.height === h) return;
+    cv.width = w; cv.height = h; init();
+  }
+  function use(name){ gl.useProgram(P[name]); return P[name]; }
+  function U(name, n){ return gl.getUniformLocation(gl.getParameter(gl.CURRENT_PROGRAM), n); }
+  function tex(unit, f){ gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, f.tex); return unit; }
+  function blit(t){
+    if(t){ gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo); gl.viewport(0, 0, t.w, t.h); }
+    else { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); }
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+  function texel(x, y){ gl.uniform2f(U(0,'texelSize'), x, y); }
+  function step(dt){
+    gl.disable(gl.BLEND);
+    use('curl'); texel(vel.tx, vel.ty); gl.uniform1i(U(0,'uVelocity'), tex(0, vel.read)); blit(curlF);
+    use('vort'); texel(vel.tx, vel.ty); gl.uniform1i(U(0,'uVelocity'), tex(0, vel.read)); gl.uniform1i(U(0,'uCurl'), tex(1, curlF));
+    gl.uniform1f(U(0,'curl'), CURL); gl.uniform1f(U(0,'dt'), dt); blit(vel.write); vel.swap();
+    use('div'); texel(vel.tx, vel.ty); gl.uniform1i(U(0,'uVelocity'), tex(0, vel.read)); blit(divF);
+    use('clear'); gl.uniform1i(U(0,'uTarget'), tex(0, pres.read)); gl.uniform1f(U(0,'value'), 0.8); blit(pres.write); pres.swap();
+    use('pressure'); texel(vel.tx, vel.ty); gl.uniform1i(U(0,'uDivergence'), tex(1, divF));
+    for(let i = 0; i < PRESS_ITER; i++){ gl.uniform1i(U(0,'uPressure'), tex(0, pres.read)); blit(pres.write); pres.swap(); }
+    use('grad'); texel(vel.tx, vel.ty); gl.uniform1i(U(0,'uPressure'), tex(0, pres.read)); gl.uniform1i(U(0,'uVelocity'), tex(1, vel.read)); blit(vel.write); vel.swap();
+    use('advect'); texel(vel.tx, vel.ty); gl.uniform1i(U(0,'uVelocity'), tex(0, vel.read)); gl.uniform1i(U(0,'uSource'), tex(1, vel.read));
+    gl.uniform1f(U(0,'dt'), dt); gl.uniform1f(U(0,'dissipation'), VEL_DISS); blit(vel.write); vel.swap();
+    gl.uniform1i(U(0,'uSource'), tex(1, dye.read)); gl.uniform1f(U(0,'dissipation'), DYE_DISS);
+    texel(vel.tx, vel.ty); gl.uniform1i(U(0,'uVelocity'), tex(0, vel.read)); blit(dye.write); dye.swap();
+  }
+  function splat(x, y, dx, dy, col, rad){
+    const asp = cv.width / cv.height;
+    use('splat'); gl.uniform1f(U(0,'aspectRatio'), asp); gl.uniform2f(U(0,'point'), x, y); gl.uniform1f(U(0,'radius'), rad);
+    gl.uniform1i(U(0,'uTarget'), tex(0, vel.read)); gl.uniform3f(U(0,'color'), dx, dy, 0); blit(vel.write); vel.swap();
+    gl.uniform1i(U(0,'uTarget'), tex(0, dye.read)); gl.uniform3f(U(0,'color'), col[0], col[1], col[2]); blit(dye.write); dye.swap();
+  }
+  function ambient(){
+    const x = Math.random(), y = Math.random(), a = Math.random() * Math.PI * 2, f = 40 + Math.random() * 60;
+    const k = 0.18 + Math.random() * 0.3;
+    splat(x, y, Math.cos(a) * f, Math.sin(a) * f, GOLD.map(c => c * k), 0.006);
+  }
+  function display(){ gl.disable(gl.BLEND); use('disp'); gl.uniform1i(U(0,'uTarget'), tex(0, dye.read)); blit(null); }
+
+  let last = performance.now(), nextAmb = 0, ptr = null;
+  addEventListener('pointermove', e => {
+    const x = e.clientX / innerWidth, y = 1 - e.clientY / innerHeight;
+    if(ptr){ const dx = (x - ptr.x) * 6000, dy = (y - ptr.y) * 6000;
+      if(Math.abs(dx) + Math.abs(dy) > 0.01) splat(x, y, dx, dy, GOLD.map(c => c * 0.06), 0.004); }
+    ptr = {x, y};
+  }, {passive:true});
+  addEventListener('resize', resize);
+  function frame(now){
+    const dt = Math.min((now - last) / 1000, 0.02); last = now;
+    if(document.body.classList.contains('fluid-on')){
+      resize();
+      if(now > nextAmb){ ambient(); nextAmb = now + 900 + Math.random() * 1400; }
+      step(dt); display();
+    }
+    requestAnimationFrame(frame);
+  }
+  try { resize(); init(); splat(0.5, 0.5, 0, 0, GOLD.map(c => c * 0.1), 0.02); requestAnimationFrame(frame); }
+  catch(e){ console.warn('fluid off', e); cv.style.display = 'none'; }
+})();
+</script>
+
+<script>
+/* Paper Shaders（背景の下地・MeshGradient・色は金と黒） */
+(function(){
+  const host = document.getElementById('paperbg');
+  if(!host || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  import('https://cdn.jsdelivr.net/npm/@paper-design/shaders@0.0.72/+esm').then(function(m){
+    const mount = new m.ShaderMount(host, m.meshGradientFragmentShader, {
+      u_colors: ['#141418','#3a2c1c','#c9a96e','#26242c'].map(m.getShaderColorFromString),
+      u_colorsCount: 4, u_distortion: 0.8, u_swirl: 0.1, u_grainMixer: 0, u_grainOverlay: 0,
+      u_fit: 2, u_scale: 1, u_rotation: 0, u_offsetX: 0, u_offsetY: 0, u_originX: 0.5, u_originY: 0.5,
+      u_worldWidth: 0, u_worldHeight: 0
+    }, undefined, 0.2, 0, 1, 1920 * 1080);
+    window.__paperMount = mount;
+  }).catch(function(e){ console.warn('paper shaders off', e); });
+})();
 </script>
 </body>
 </html>
