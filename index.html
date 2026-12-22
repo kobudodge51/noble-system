@@ -125,6 +125,8 @@ tr:last-child td{border-bottom:none}
 .shcell:hover{background:#faf6ea}
 .shrow{cursor:pointer}
 .shrow:hover td{background:#faf6ea}
+.fit{width:auto}
+.fit th,.fit td{white-space:nowrap}
 .shlist th,.shlist td{padding:4px 10px;line-height:1.25}
 .lrow{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid #ecE9e1}
 .lrow:last-child{border-bottom:none}
@@ -795,7 +797,7 @@ function listShell(){
       <select class="sel" onchange="ad.status=this.value;refreshAdminList()">${['すべて','出勤中','退勤済'].map(k => `<option ${ad.status===k?'selected':''}>${k}</option>`).join('')}</select>
     </div>
     <div class="cards" id="stats"></div>
-    <table><thead><tr><th>スタッフ</th><th>種類</th><th>出勤</th><th>退勤</th><th>拘束</th><th>入力元</th><th>状態</th><th>操作</th></tr></thead><tbody id="tbl"></tbody></table>
+    <table class="fit"><thead><tr><th>スタッフ</th><th>種類</th><th>出勤</th><th>退勤</th><th>拘束</th><th>入力元</th><th>状態</th><th>操作</th></tr></thead><tbody id="tbl"></tbody></table>
     <div class="sub">店頭QRの値：${esc(db.shopQR)}（この値をQRコードにして店頭に置きます）</div>`;
   refreshAdminList();
 }
