@@ -534,11 +534,24 @@ function parseShiftLines(text){
   const items = [], bad = [];
   text.split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach(line => {
     const n = line.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/／/g,'/').replace(/：/g,':');
-    const dm = n.match(/(\d{1,2})\/(\d{1,2})/);
-    if(!dm){ bad.push(line); return; }
-    const mo = +dm[1], dd = +dm[2];
-    const date = `${yearFor(mo)}-${pad2(mo)}-${pad2(dd)}`;
-    const rest = n.slice(dm.index + dm[0].length);
+    let date, rest;
+    const sl = n.match(/(\d{1,2})\/(\d{1,2})/);
+    if(sl){
+      const mo = +sl[1], dd = +sl[2];
+      date = `${yearFor(mo)}-${pad2(mo)}-${pad2(dd)}`;
+      rest = n.slice(sl.index + sl[0].length);
+    } else {
+      // 日付だけ（例：23　21-24）→ 表示中の週から、その日にちを探す
+      const dayOnly = n.match(/^\s*(\d{1,2})(?!\d)/);
+      if(!dayOnly){ bad.push(line); return; }
+      const dd = +dayOnly[1];
+      const base = parseKey(ad.wk);
+      let found = null;
+      for(let k = 0; k < 63 && !found; k++){ const d = new Date(base); d.setDate(base.getDate() + k); if(d.getDate() === dd) found = d; }
+      if(!found){ bad.push(line); return; }
+      date = dayKey(found.getTime());
+      rest = n.slice(dayOnly[0].length);
+    }
     const dban = rest.match(/同伴\s*(.*)$/);
     const doban = dban ? (dban[1].trim() || '未記入') : '';
     if(/休/.test(rest)){ items.push({date, off:true, start:'', end:'', doban:''}); return; }
@@ -556,9 +569,9 @@ function openLineImport(){
   if(!casts.length){ toast('キャストが登録されていません', 'warn'); return; }
   const body = `<div class="fgrid">
       <div class="full"><label class="lbl">誰のシフトか</label><select id="m-who">${casts.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></div>
-      <div class="full"><label class="lbl">LINEの文章（1行に1日分）</label><textarea id="m-line" rows="9" style="width:100%;border:1px solid #d6d3ca;border-radius:8px;padding:8px;font:inherit" placeholder="12/23(水) 出勤 21-24&#10;12/24(木) 出勤 19-24.5 同伴 はるか&#10;12/26(土) 休み"></textarea></div>
+      <div class="full"><label class="lbl">LINEの文章（1行に1日分）</label><textarea id="m-line" rows="9" style="width:100%;border:1px solid #d6d3ca;border-radius:8px;padding:8px;font:inherit" placeholder="23 21-24&#10;24 19.5-24.5 同伴 はるか&#10;26 休み"></textarea></div>
     </div>
-    <div class="sub">例：12/23(水) 出勤 21-24 ／ 12/24(木) 出勤 19-24.5 同伴 はるか ／ 12/26(土) 休み</div>`;
+    <div class="sub">日付だけでも入ります。例：23 21-24 ／ 24 19.5-24.5 同伴 はるか ／ 26 休み（12/23(水) のように書いても入ります）。日付の月は、表示中の週から探します。</div>`;
   openModal('LINEの文章から入れる', body, '入れる', () => {
     const {items, bad} = parseShiftLines($('m-line').value);
     if(!items.length) return '読み取れる行がありません（例：12/23(水) 出勤 21-24）';
