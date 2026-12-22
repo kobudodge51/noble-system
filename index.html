@@ -232,6 +232,74 @@ tr:last-child td{border-bottom:none}
   .kn{font-size:12px}
   .kcal-title span{font-size:18px}
 }
+/* バー（光沢・グラデーション・キラッと光る動き）14種類 */
+.gbar{position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 -2px 0 rgba(0,0,0,.18),0 8px 18px rgba(0,0,0,.25);font-weight:800;letter-spacing:.04em}
+.gbar::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.6) 0%,rgba(255,255,255,.1) 46%,rgba(0,0,0,.16) 100%)}
+.gbar::after{content:"";position:absolute;top:-30%;bottom:-30%;left:-60%;width:36%;z-index:-1;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.75),rgba(255,255,255,0));transform:skewX(-20deg);animation:gsheen 4.2s ease-in-out infinite}
+@keyframes gsheen{0%{left:-60%}55%,100%{left:130%}}
+.gtxt{position:relative;text-shadow:0 1px 0 rgba(255,255,255,.3)}
+.gtitle{font-size:13px;padding:6px 16px;border-radius:999px;margin-top:6px}
+.gbar.nbadge{font-size:15px;padding:8px 18px;border-radius:999px}
+.person.gbar{display:flex;justify-content:flex-start;height:64px;border-radius:14px}
+.person.gbar .av{background:rgba(255,255,255,.3);color:inherit;border:1px solid rgba(255,255,255,.45)}
+.gbar.swatch{padding:4px 12px;border-radius:999px;font-size:12px;margin-left:6px}
+.sty-black-gold{background:linear-gradient(135deg,#2a2a2e 0%,#070708 55%,#2b2b30 100%);color:#f1d28a;border-color:#c9a96e}
+.sty-obsidian{background:linear-gradient(135deg,#3a3f48 0%,#0a0a0c 60%,#4a505a 100%);color:#e6eaf0}
+.sty-gold-prism{background:linear-gradient(120deg,#fff3c4 0%,#e9b949 28%,#fff8dc 45%,#c48a1b 62%,#ffe89a 80%,#b97a12 100%);color:#2a1a00}
+.sty-platinum{background:linear-gradient(120deg,#f5f7fa 0%,#c9d1db 40%,#ffffff 55%,#aab4c2 80%,#eef2f6 100%);color:#1f2933}
+.sty-diamond{background:linear-gradient(120deg,#e0f7ff 0%,#8fd3ff 35%,#ffffff 50%,#7fb6ff 70%,#d7f3ff 100%);color:#0b3a66}
+.sty-rose-gold{background:linear-gradient(120deg,#f6d2c4 0%,#d9957e 40%,#fbe3d8 60%,#b8694f 100%);color:#4a1f12}
+.sty-sakura{background:linear-gradient(160deg,#fff1f6 0%,#ffc2dc 55%,#f78fb8 100%);color:#7a2a4a}
+.sty-aqua{background:linear-gradient(160deg,#c8f1ff 0%,#3aa8ff 60%,#1763c6 100%);color:#fff}
+.sty-sunset{background:linear-gradient(160deg,#ffd48a 0%,#ff7a59 50%,#c0325b 100%);color:#fff}
+.sty-emerald{background:linear-gradient(160deg,#c7f5dc 0%,#2fbf85 55%,#0c6b48 100%);color:#fff}
+.sty-royal{background:linear-gradient(135deg,#2a1645 0%,#6d3fb5 50%,#1d0d33 100%);color:#f7d978;border-color:#c9a96e}
+.sty-ruby{background:linear-gradient(135deg,#ff8a8a 0%,#b3122b 45%,#420611 100%);color:#fff}
+.sty-sunflower{background:linear-gradient(160deg,#fff07a 0%,#f5c400 55%,#c99a00 100%);color:#111}
+.sty-rainbow{background:linear-gradient(120deg,#ff9ad5 0%,#ffe38a 20%,#9bf6ff 40%,#c8a2ff 60%,#9dffb0 80%,#ff9ad5 100%);color:#2b1b3a}
+/* 東京カレンダー風（黒×金・ガラスの面・光沢チップ） */
+.tc{position:relative;background:radial-gradient(120% 90% at 10% 0%,#2a2236 0%,#14101c 45%,#0b0910 100%);border-radius:22px;padding:22px 20px 18px;border:1px solid rgba(201,169,110,.35);box-shadow:0 22px 50px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);color:#f3ead3;overflow:hidden}
+.tc::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 40%,rgba(255,226,160,.07) 50%,transparent 60%)}
+.tc-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.tc-title{text-align:center;font-family:Georgia,"Times New Roman",serif}
+.tc-title small{display:block;font-size:11px;letter-spacing:.42em;color:#c9b58b}
+.tc-title span{display:block;font-size:26px;letter-spacing:.14em;background:linear-gradient(180deg,#fff6d8,#d7ad5c 60%,#a57a2c);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:700}
+.tc-nav{width:42px;height:42px;border-radius:50%;border:1px solid rgba(201,169,110,.5);background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.02));color:#e7c98a;font-size:24px;line-height:1;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+.tc-nav:hover{background:linear-gradient(180deg,#f6d98e,#b98a33);color:#140e05}
+.tc-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.tc-wk{font-family:Georgia,"Times New Roman",serif;font-size:10px;letter-spacing:.2em;color:#a89674;text-align:center;padding:4px 0 8px}
+.tc-wk.sat{color:#9db8e0}
+.tc-wk.sun{color:#e0a0a0}
+.tc-day{position:relative;min-height:86px;border-radius:14px;border:1px solid rgba(255,255,255,.08);background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:7px 8px 8px;text-align:left;color:#f3ead3;cursor:pointer;transition:transform .15s,box-shadow .15s,border-color .15s;overflow:hidden}
+.tc-day:hover{transform:translateY(-2px);border-color:rgba(201,169,110,.6);box-shadow:0 10px 22px rgba(0,0,0,.35)}
+.tc-day.tc-empty{visibility:hidden}
+.tc-day.has{background:radial-gradient(90% 80% at 80% 0%,rgba(230,190,110,.30),rgba(255,255,255,.03) 60%),linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border-color:rgba(230,190,110,.45)}
+.tc-day.is-today{box-shadow:0 0 0 1px #e7c98a inset,0 0 0 3px rgba(231,201,138,.18)}
+.tc-date{font-family:Georgia,"Times New Roman",serif;font-size:13px;color:#cdbf9e;letter-spacing:.05em}
+.tc-day.sat .tc-date{color:#9db8e0}
+.tc-day.sun .tc-date{color:#e0a0a0}
+.tc-count{display:flex;align-items:baseline;gap:3px;line-height:1}
+.tc-n{font-family:Georgia,"Times New Roman",serif;font-size:26px;font-weight:700;background:linear-gradient(180deg,#fff3c4,#d9a647 70%,#a57a2c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tc-s{font-size:12px;color:#b9ad8f}
+.tc-none{font-size:14px;color:#5c5569}
+.tc-chips{display:flex;flex-direction:column;gap:3px;width:100%;min-height:0}
+.tc-chip{font-size:10px;padding:2px 7px;border-radius:999px;max-width:100%;justify-content:flex-start;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 2px 6px rgba(0,0,0,.25)}
+.tc-chip .gtxt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.tc-more{font-size:10px;color:#b9ad8f}
+.tc-legend{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:16px;font-size:12px;color:#cdbf9e;border-top:1px solid rgba(201,169,110,.2);padding-top:12px}
+.tc-legend .tc-n{font-size:16px}
+.tc-legend .tc-s{font-size:12px}
+.tc-note{color:#8d8273}
+@media (max-width:600px){
+  .tc{padding:14px 10px 12px;border-radius:16px}
+  .tc-grid{gap:4px}
+  .tc-day{min-height:64px;padding:4px 4px 5px;border-radius:10px}
+  .tc-n{font-size:17px}
+  .tc-chip{font-size:8px;padding:1px 4px}
+  .tc-title span{font-size:18px}
+  .tc-nav{width:34px;height:34px;font-size:20px}
+  .tc-wk{font-size:8px;letter-spacing:.05em}
+}
 /* 大画面（パソコン・1025px以上）は上の基本設定のまま */
 /* 1280px以上: 管理画面の最大幅を広げる */
 @media (min-width:1280px){#admin{max-width:1280px}}
@@ -357,6 +425,7 @@ let db = load() || seed();
 if(!db.shopQR) db.shopQR = 'NOBLE-SHOP-01';
 if(!db.shifts) db.shifts = [];
 if(!db.imports) db.imports = [];
+if(!db.awards) db.awards = [];
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -396,7 +465,7 @@ function renderStaff(){
     if(!st.who){
       const list = db.staff.filter(s => s.active);
       h += `<div><h2>お名前を選んでください</h2><div class="sub">ご自分の名前をタップしてください</div></div>
-        <div class="grid2">` + list.map(s => `<button class="person glossy" style="${themeStyle(s)}" onclick="pickWho(${s.id})"><span class="av">${esc(s.name.slice(0,1))}</span>${esc(s.name)}</button>`).join('') + `</div>
+        <div class="grid2">` + list.map(s => `<button class="person gbar sty-${barOf(s)}" onclick="pickWho(${s.id})"><span class="av">${esc(s.name.slice(0,1))}</span>${esc(s.name)}</button>`).join('') + `</div>
         <button class="btn ghostbtn" onclick="closeGate()">QRの画面に戻る</button>`;
     } else {
       h += `<div><h2>${esc(nameOf(st.who))} さん</h2><div class="sub">PIN（4桁）を入力してください</div></div>
@@ -523,7 +592,7 @@ function loggedInHtml(){
   const tabs = [['home','ホーム'],['shift','シフト'],['history','履歴']]
     .map(([k,l]) => `<button class="stab ${tab===k?'on':''}" onclick="openStaffTab('${k}')">${l}</button>`).join('');
   const body = tab === 'shift' ? shiftTabHtml() : (tab === 'history' ? historyHtml() : homeHtml());
-  return `<div class="shello"><div><div class="sub">こんにちは</div><div class="glossy nbadge" style="${themeStyle(staffById(st.who))}">${esc(nameOf(st.who))} さん</div></div>
+  return `<div class="shello"><div><div class="sub">こんにちは</div><div class="gbar nbadge sty-${barOf(staffById(st.who))}"><span class="gtxt">${esc(nameOf(st.who))} さん</span></div>${awardBarHtml(st.who)}</div>
       <button class="abtn" style="background:transparent;border-color:#3a3a46;color:#a8a6b0" onclick="logout()">切り替え</button></div>
     <div class="stabs">${tabs}</div>${body}`;
 }
@@ -620,7 +689,10 @@ function historyHtml(){
   const ch = db.shifts.filter(x => x.staffId === who)
     .flatMap(x => x.history.map(h => Object.assign({date:x.date}, h)))
     .sort((a,b) => b.t - a.t).slice(0, 30);
-  return `<div class="hl">打刻の記録</div>
+  const aw = db.awards.filter(x => x.staffId === who).sort((x,y) => y.t - x.t);
+  return `<div class="hl">称号</div>
+    <div class="card2">${aw.length ? aw.map(a => `<div class="rrow"><span class="gbar gtitle sty-${a.style}"><span class="gtxt">★ ${esc(a.title)}</span></span><span class="sub">${stamp(a.t)}</span></div>`).join('') : '<div class="sub" style="padding:8px 0">まだ称号はありません</div>'}</div>
+    <div class="hl" style="margin-top:8px">打刻の記録</div>
     <div class="card2">${recs.length ? recs.map(r => `<div class="rrow"><b>${dayLabel(dayKey(r.inAt))}</b>　${fmtT(r.inAt)} 〜 ${r.outAt ? fmtT(r.outAt) : '出勤中'}　${pillOf(r.kind)}</div>`).join('') : '<div class="sub" style="padding:8px 0">まだ記録はありません</div>'}</div>
     <div class="hl" style="margin-top:8px">シフトの変更履歴</div>
     <div class="card2">${ch.length ? ch.map(h => `<div class="rrow" style="flex-direction:column;align-items:flex-start;gap:2px"><div class="sub">${stamp(h.t)}　${esc(h.by)}</div><div>${dayLabel(h.date)}：${esc(h.text)}</div></div>`).join('') : '<div class="sub" style="padding:8px 0">まだ変更はありません</div>'}</div>`;
@@ -637,33 +709,33 @@ function shiftCalHtml(){
   const lead = (new Date(y, m-1, 1).getDay() + 6) % 7;
   const today = dayKey(Date.now());
   const roleOf = id => (staffById(id) || {}).role;
-  const wk = ['月','火','水','木','金','土','日'].map((w,i) => `<div class="kcal-wk ${i>=5?'wkend':''}">${w}</div>`).join('');
+  const MON = ['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
+  const wk = ['MON','TUE','WED','THU','FRI','SAT','SUN'].map((w,i) => `<div class="tc-wk ${i===5?'sat':''} ${i===6?'sun':''}">${w}</div>`).join('');
   const cells = [];
-  for(let i = 0; i < lead; i++) cells.push('<div class="kcal-day empty"></div>');
+  for(let i = 0; i < lead; i++) cells.push('<div class="tc-day tc-empty"></div>');
   for(let d = 1; d <= total; d++){
     const key = `${y}-${pad2(m)}-${pad2(d)}`;
     const col = (lead + d - 1) % 7;
     const work = db.shifts.filter(x => x.date === key && !x.off && x.start && x.end);
-    const casts = work.filter(x => roleOf(x.staffId) === 'キャスト').length;
-    const others = work.length - casts;
-    const cls = ['kcal-day', work.length ? 'has' : '', key === today ? 'is-today' : '', col === 5 ? 'sat' : '', col === 6 ? 'sun' : ''].join(' ');
+    const casts = work.filter(x => roleOf(x.staffId) === 'キャスト');
+    const others = work.length - casts.length;
+    const chips = casts.slice(0,2).map(x => `<span class="gbar tc-chip sty-${barOf(staffById(x.staffId))}"><span class="gtxt">${esc(nameOf(x.staffId))}</span></span>`).join('');
+    const more = casts.length > 2 ? `<span class="tc-more">他${casts.length-2}名</span>` : '';
+    const cls = ['tc-day', work.length ? 'has' : '', key === today ? 'is-today' : '', col === 5 ? 'sat' : '', col === 6 ? 'sun' : ''].join(' ');
     cells.push(`<button class="${cls}" onclick="pickShiftDay('${key}')">
-      <span class="kd">${d}</span>
-      <span class="kcount">${work.length ? `<span class="kc">${casts}</span>${others ? `<span class="ks">（${others}）</span>` : ''}` : '<span class="kn">—</span>'}</span>
+      <span class="tc-date">${d}</span>
+      <span class="tc-count">${work.length ? `<span class="tc-n">${casts.length}</span>${others ? `<span class="tc-s">(${others})</span>` : ''}` : '<span class="tc-none">—</span>'}</span>
+      <span class="tc-chips">${chips}${more}</span>
     </button>`);
   }
-  return `<div class="kcal">
-    <div class="kcal-head">
-      <button class="kcal-nav" onclick="shiftCalMove(-1)" aria-label="前の月">‹</button>
-      <div class="kcal-title"><span>${m}月</span><small>${y}</small></div>
-      <button class="kcal-nav" onclick="shiftCalMove(1)" aria-label="次の月">›</button>
+  return `<div class="tc">
+    <div class="tc-head">
+      <button class="tc-nav" onclick="shiftCalMove(-1)" aria-label="前の月">‹</button>
+      <div class="tc-title"><small>${y}</small><span>${MON[m-1]}</span></div>
+      <button class="tc-nav" onclick="shiftCalMove(1)" aria-label="次の月">›</button>
     </div>
-    <div class="kcal-grid">${wk}${cells.join('')}</div>
-    <div class="kcal-legend">
-      <span><i class="lg-c"></i>キャストの出勤人数</span>
-      <span><i class="lg-s"></i>（ ）はスタッフ</span>
-      <span class="kl-note">日付を押すと、その週の表が下に出ます</span>
-    </div>
+    <div class="tc-grid">${wk}${cells.join('')}</div>
+    <div class="tc-legend"><span><b class="tc-n">5</b> キャスト出勤</span><span><b class="tc-s">(1)</b> スタッフ</span><span class="tc-note">日付を押すと、その週の表が下に出ます</span></div>
   </div>`;
 }
 function shiftWeekMove(n){ ad.wk = addDays(ad.wk, 7*n); shiftShell(); }
@@ -870,24 +942,56 @@ function openImportHistory(){
   const ok = $('mOk'); ok.textContent = '閉じる'; ok.className = 'abtn dark'; ok.onclick = () => closeModal();
 }
 
-/* ===== ボタンの色（キャストは色を選べる・店長は黒金・スタッフは黒銀） ===== */
-const THEMES = {
-  'kuro-gold':    {name:'黒金',     bg:'linear-gradient(160deg,#2c2c2e,#0a0a0a 65%)', fg:'#e8c77a'},
-  'kuro-silver':  {name:'黒銀',     bg:'linear-gradient(160deg,#50545d,#0d0d10 65%)', fg:'#e2e6ec'},
-  'gold-kuro':    {name:'金黒',     bg:'linear-gradient(160deg,#f8dd86,#c48f2a)',      fg:'#141414'},
-  'pink-white':   {name:'ピンク白', bg:'linear-gradient(160deg,#ffe0ee,#f29bc0)',      fg:'#7a2a4a'},
-  'sky-blue':     {name:'水色青',   bg:'linear-gradient(160deg,#a6e8ff,#2a7fd4)',      fg:'#ffffff'},
-  'yellow-kuro':  {name:'黄色黒',   bg:'linear-gradient(160deg,#fff08a,#e0b400)',      fg:'#111111'},
-  'red-kuro':     {name:'赤黒',     bg:'linear-gradient(160deg,#ff8a8a,#8a0f0f)',      fg:'#ffffff'},
-  'purple-white': {name:'紫白',     bg:'linear-gradient(160deg,#e9d8ff,#8a5ad8)',      fg:'#ffffff'}
-};
-function themeOf(s){
-  if(s && THEMES[s.theme]) return s.theme;
-  if(s && s.role === 'スタッフ') return s.name === '店長' ? 'kuro-gold' : 'kuro-silver';
-  return 'gold-kuro';
+/* ===== バー（光沢のあるバー）と称号（例：12月売上No.1） ===== */
+const BAR_STYLES = [
+  {id:'black-gold', name:'黒金'}, {id:'obsidian', name:'黒銀'}, {id:'gold-prism', name:'金プリズム'},
+  {id:'platinum', name:'プラチナ'}, {id:'diamond', name:'ダイヤ'}, {id:'rose-gold', name:'ローズゴールド'},
+  {id:'sakura', name:'桜ピンク'}, {id:'aqua', name:'水色青'}, {id:'sunset', name:'夕焼け'},
+  {id:'emerald', name:'翡翠'}, {id:'royal', name:'紫金'}, {id:'ruby', name:'赤黒'},
+  {id:'sunflower', name:'黄色黒'}, {id:'rainbow', name:'虹プリズム'}
+];
+const BAR_NAME = Object.fromEntries(BAR_STYLES.map(b => [b.id, b.name]));
+const LEGACY_BAR = {'kuro-gold':'black-gold','kuro-silver':'obsidian','gold-kuro':'gold-prism','pink-white':'sakura','sky-blue':'aqua','yellow-kuro':'sunflower','red-kuro':'ruby','purple-white':'royal'};
+function barOf(s){
+  if(!s) return 'platinum';
+  if(s.bar && BAR_NAME[s.bar]) return s.bar;
+  if(s.theme && LEGACY_BAR[s.theme]) return LEGACY_BAR[s.theme];
+  if(s.role === 'スタッフ') return s.name === '店長' ? 'black-gold' : 'obsidian';
+  return 'rose-gold';
 }
-const themeStyle = s => { const t = THEMES[themeOf(s)]; return `--bg:${t.bg};--fg:${t.fg}`; };
-function setTheme(id, v){ const s = staffById(id); s.theme = v; log(`ボタンの色変更：${s.name}→${THEMES[v].name}`); commit(); staffShell(); }
+function setBar(id, v){ const s = staffById(id); s.bar = v; log(`バー変更：${s.name}→${BAR_NAME[v]}`); commit(); staffShell(); }
+const latestAward = id => db.awards.filter(a => a.staffId === id).sort((a,b) => b.t - a.t)[0];
+function awardBarHtml(id){
+  const a = latestAward(id);
+  return a ? `<div class="gbar gtitle sty-${a.style}"><span class="gtxt">★ ${esc(a.title)}</span></div>` : '';
+}
+const TITLE_PRESETS = ['売上No.1','指名No.1','出勤数No.1','MVP','新人賞','皆勤賞','ラッキーセブン','ベストスマイル'];
+function openAward(id){
+  const s = staffById(id);
+  const curMonth = dayKey(Date.now()).slice(0,7);
+  const body = `<div class="sub">${esc(s.name)}さんに称号を贈ります。月を入れると、「12月売上No.1」のように表示されます。</div>
+    <div class="fgrid">
+      <div><label class="lbl">月（任意）</label><input type="month" id="aM" value="${curMonth}"></div>
+      <div><label class="lbl">称号（候補から選ぶか、自由に入力）</label><input id="aT" list="aTl" placeholder="例：売上No.1" value="売上No.1"><datalist id="aTl">${TITLE_PRESETS.map(t => `<option value="${t}">`).join('')}</datalist></div>
+      <div class="full"><label class="lbl">バーの色</label><select id="aS">${BAR_STYLES.map(b => `<option value="${b.id}" ${barOf(s)===b.id?'selected':''}>${b.name}</option>`).join('')}</select></div>
+      <div class="full"><label class="lbl">プレビュー</label><div id="aP" style="padding:6px 0"></div></div>
+    </div>`;
+  openModal('称号を贈る', body, '贈る', () => {
+    const t = $('aT').value.trim(), style = $('aS').value, mo = $('aM').value;
+    if(!t) return '称号を入れてください';
+    const title = mo ? `${+mo.slice(5)}月${t}` : t;
+    db.awards.push({id:nid(), staffId:id, title, style, month:mo || '', t:Date.now(), by:'管理者'});
+    log(`称号を贈った：${s.name}「${title}」`); commit();
+    toast(`${s.name}さんに「${title}」を贈りました`, 'ok'); staffShell(); return true;
+  });
+  const prev = () => {
+    const mo = $('aM').value, t = $('aT').value.trim() || '称号';
+    $('aP').innerHTML = `<span class="gbar gtitle sty-${$('aS').value}"><span class="gtxt">★ ${esc((mo ? (+mo.slice(5)) + '月' : '') + t)}</span></span>`;
+  };
+  ['aM','aT','aS'].forEach(i => $(i).addEventListener('input', prev));
+  $('aS').addEventListener('change', prev);
+  prev();
+}
 
 /* ===== 出勤QR（店頭用の共通QR） ===== */
 function paintQR(){
@@ -1046,14 +1150,14 @@ function staffShell(){
         <div><button class="abtn dark" onclick="addStaff()">追加</button></div>
       </div>
     </div>
-    <table><thead><tr><th>名前</th><th>役割</th><th>PIN</th><th>在籍</th><th>ボタンの色</th><th>操作</th></tr></thead><tbody id="stbl"></tbody></table>`;
+    <table><thead><tr><th>名前</th><th>役割</th><th>PIN</th><th>在籍</th><th>バー・称号</th><th>操作</th></tr></thead><tbody id="stbl"></tbody></table>`;
   $('stbl').innerHTML = db.staff.map(s => `
     <tr>
       <td style="font-weight:600">${esc(s.name)}</td>
       <td><select class="sel" onchange="setRole(${s.id},this.value)"><option ${s.role==='キャスト'?'selected':''}>キャスト</option><option ${s.role==='スタッフ'?'selected':''}>スタッフ</option></select></td>
       <td>••••<button class="mini" onclick="resetPin(${s.id})">PIN再設定</button></td>
       <td><span class="pill ${s.active?'p-normal':''}" style="${s.active?'':'background:#eee;color:#777'}">${s.active?'在籍':'休止'}</span></td>
-      <td><select class="sel" onchange="setTheme(${s.id},this.value)">${Object.entries(THEMES).map(([k,t]) => `<option value="${k}" ${themeOf(s)===k?'selected':''}>${t.name}</option>`).join('')}</select> <span class="swatch glossy" style="${themeStyle(s)}">${esc(s.name)}</span></td>
+      <td><select class="sel" onchange="setBar(${s.id},this.value)">${BAR_STYLES.map(b => `<option value="${b.id}" ${barOf(s)===b.id?'selected':''}>${b.name}</option>`).join('')}</select> <span class="gbar swatch sty-${barOf(s)}"><span class="gtxt">${esc(s.name)}</span></span> <button class="mini" onclick="openAward(${s.id})">称号を贈る</button>${awardBarHtml(s.id)}</td>
       <td><button class="mini" onclick="toggleActive(${s.id})">${s.active?'休止にする':'在籍に戻す'}</button></td>
     </tr>`).join('');
 }
