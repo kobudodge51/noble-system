@@ -177,6 +177,16 @@ tr:last-child td{border-bottom:none}
 .box .seg2 button{color:#6e6b73}
 .box .seg2 button.on{background:#c9a96e;color:#0f0f14}
 .box .dk{background:#fff;color:#1d1c20;border:1px solid #d6d3ca}
+/* ボタンの色（光沢・グラデーション） */
+.glossy{background:linear-gradient(180deg,rgba(255,255,255,.45) 0%,rgba(255,255,255,0) 50%,rgba(0,0,0,.10) 100%),var(--bg);color:var(--fg);border:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 14px rgba(0,0,0,.25)}
+.person.glossy{height:64px}
+.person.glossy .av{background:rgba(255,255,255,.28);color:var(--fg);border:1px solid rgba(255,255,255,.35)}
+.nbadge{align-self:flex-start;padding:8px 16px;border-radius:999px;font-weight:800;font-size:15px}
+.swatch{padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;margin-left:6px;display:inline-block}
+.qrbox{object-fit:contain;background:#fff;padding:6px}
+.sideqr{margin-top:auto;padding-top:20px;display:flex;flex-direction:column;align-items:center;gap:6px;color:#a8a6b0;font-size:12px}
+.sideqr img{width:140px;height:140px;background:#fff;padding:6px;border-radius:10px}
+@media (max-width:600px){.sideqr{display:none}}
 /* 大画面（パソコン・1025px以上）は上の基本設定のまま */
 /* 1280px以上: 管理画面の最大幅を広げる */
 @media (min-width:1280px){#admin{max-width:1280px}}
@@ -223,6 +233,7 @@ tr:last-child td{border-bottom:none}
   .toast{text-align:center}
 }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
 </head>
 <body>
 
@@ -241,7 +252,9 @@ tr:last-child td{border-bottom:none}
       <button data-v="shift" onclick="setAdminView('shift')">シフト管理</button>
       <button data-v="staff" onclick="setAdminView('staff')">スタッフ管理</button>
       <button data-v="logs" onclick="setAdminView('logs')">操作履歴</button>
+      <button data-v="qr" onclick="setAdminView('qr')">QR</button>
     </nav>
+    <div class="sideqr"><img data-qr="140" alt="店頭の共通QR"><div>出勤QR（店頭用）</div></div>
   </aside>
   <section class="main">
     <header class="top" id="ahead"></header>
@@ -330,7 +343,7 @@ function renderStaff(){
 
   if(!st.gate){
     h += `<div><h2>店頭のQRを読み取ってください</h2><div class="sub">読み取ると、名前を選ぶ画面が開きます</div></div>
-      <div class="qr"><div class="qrbox"></div><div class="sub">店頭の共通QR</div></div>
+      <div class="qr"><img class="qrbox" data-qr="180" alt="店頭の共通QR"><div class="sub">店頭の共通QR</div></div>
       <button class="btn fill" onclick="camScan()">カメラでQRを読む</button>
       <button class="btn" onclick="openGate()">QRを読み取る（試作）</button>`;
   }
@@ -338,7 +351,7 @@ function renderStaff(){
     if(!st.who){
       const list = db.staff.filter(s => s.active);
       h += `<div><h2>お名前を選んでください</h2><div class="sub">ご自分の名前をタップしてください</div></div>
-        <div class="grid2">` + list.map(s => `<button class="person" onclick="pickWho(${s.id})"><span class="av">${esc(s.name.slice(0,1))}</span>${esc(s.name)}</button>`).join('') + `</div>
+        <div class="grid2">` + list.map(s => `<button class="person glossy" style="${themeStyle(s)}" onclick="pickWho(${s.id})"><span class="av">${esc(s.name.slice(0,1))}</span>${esc(s.name)}</button>`).join('') + `</div>
         <button class="btn ghostbtn" onclick="closeGate()">QRの画面に戻る</button>`;
     } else {
       h += `<div><h2>${esc(nameOf(st.who))} さん</h2><div class="sub">PIN（4桁）を入力してください</div></div>
@@ -352,6 +365,7 @@ function renderStaff(){
   else { h += loggedInHtml(); }
   h += `<div class="foot">店頭の共通QRで開く画面です</div>`;
   $('staff').innerHTML = h;
+  paintQR();
 }
 
 function openGate(){ st.gate = true; renderStaff(); }
@@ -464,7 +478,7 @@ function loggedInHtml(){
   const tabs = [['home','ホーム'],['shift','シフト'],['history','履歴']]
     .map(([k,l]) => `<button class="stab ${tab===k?'on':''}" onclick="openStaffTab('${k}')">${l}</button>`).join('');
   const body = tab === 'shift' ? shiftTabHtml() : (tab === 'history' ? historyHtml() : homeHtml());
-  return `<div class="shello"><div><div class="sub">こんにちは</div><h2 style="margin:2px 0 0">${esc(nameOf(st.who))} さん</h2></div>
+  return `<div class="shello"><div><div class="sub">こんにちは</div><div class="glossy nbadge" style="${themeStyle(staffById(st.who))}">${esc(nameOf(st.who))} さん</div></div>
       <button class="abtn" style="background:transparent;border-color:#3a3a46;color:#a8a6b0" onclick="logout()">切り替え</button></div>
     <div class="stabs">${tabs}</div>${body}`;
 }
@@ -772,6 +786,43 @@ function openImportHistory(){
   const ok = $('mOk'); ok.textContent = '閉じる'; ok.className = 'abtn dark'; ok.onclick = () => closeModal();
 }
 
+/* ===== ボタンの色（キャストは色を選べる・店長は黒金・スタッフは黒銀） ===== */
+const THEMES = {
+  'kuro-gold':    {name:'黒金',     bg:'linear-gradient(160deg,#2c2c2e,#0a0a0a 65%)', fg:'#e8c77a'},
+  'kuro-silver':  {name:'黒銀',     bg:'linear-gradient(160deg,#50545d,#0d0d10 65%)', fg:'#e2e6ec'},
+  'gold-kuro':    {name:'金黒',     bg:'linear-gradient(160deg,#f8dd86,#c48f2a)',      fg:'#141414'},
+  'pink-white':   {name:'ピンク白', bg:'linear-gradient(160deg,#ffe0ee,#f29bc0)',      fg:'#7a2a4a'},
+  'sky-blue':     {name:'水色青',   bg:'linear-gradient(160deg,#a6e8ff,#2a7fd4)',      fg:'#ffffff'},
+  'yellow-kuro':  {name:'黄色黒',   bg:'linear-gradient(160deg,#fff08a,#e0b400)',      fg:'#111111'},
+  'red-kuro':     {name:'赤黒',     bg:'linear-gradient(160deg,#ff8a8a,#8a0f0f)',      fg:'#ffffff'},
+  'purple-white': {name:'紫白',     bg:'linear-gradient(160deg,#e9d8ff,#8a5ad8)',      fg:'#ffffff'}
+};
+function themeOf(s){
+  if(s && THEMES[s.theme]) return s.theme;
+  if(s && s.role === 'スタッフ') return s.name === '店長' ? 'kuro-gold' : 'kuro-silver';
+  return 'gold-kuro';
+}
+const themeStyle = s => { const t = THEMES[themeOf(s)]; return `--bg:${t.bg};--fg:${t.fg}`; };
+function setTheme(id, v){ const s = staffById(id); s.theme = v; log(`ボタンの色変更：${s.name}→${THEMES[v].name}`); commit(); staffShell(); }
+
+/* ===== 出勤QR（店頭用の共通QR） ===== */
+function paintQR(){
+  if(!window.QRCode) return;
+  document.querySelectorAll('[data-qr]').forEach(el => {
+    QRCode.toDataURL(db.shopQR, {width:+el.dataset.qr, margin:1, color:{dark:'#0f0f14', light:'#ffffff'}})
+      .then(u => { el.src = u; }).catch(() => {});
+  });
+}
+function qrShell(){
+  $('ahead').innerHTML = `<div><div style="font-size:11px;letter-spacing:.2em;color:#c9a96e">Members Noble ／ 管理</div><div class="ttl">出勤QR</div></div>`;
+  $('abody').innerHTML = `<div class="card" style="display:flex;flex-direction:column;align-items:center;gap:14px;padding:28px">
+    <img data-qr="420" alt="店頭の共通QR" style="width:min(420px,90vw);height:auto;background:#fff;padding:14px;border-radius:14px">
+    <div style="font-size:18px;font-weight:700">店頭に貼る共通QR</div>
+    <div class="sub">スタッフ・キャストは、このQRをスマホのカメラで読み取ってから、名前とPINで打刻します。</div>
+    <div class="sub">QRの値：${esc(db.shopQR)}</div>
+    <button class="abtn" onclick="window.print()">印刷する</button></div>`;
+}
+
 let ad = { view:'list', date: dayKey(Date.now()), q:'', kind:'すべて', status:'すべて', wk: mondayOf(Date.now()) };
 
 function setAdminView(v){ ad.view = v; renderAdmin(); }
@@ -782,7 +833,9 @@ function renderAdmin(){
   if(ad.view === 'list') listShell();
   else if(ad.view === 'staff') staffShell();
   else if(ad.view === 'shift') shiftShell();
+  else if(ad.view === 'qr') qrShell();
   else logShell();
+  paintQR();
 }
 
 function listShell(){
@@ -894,13 +947,14 @@ function staffShell(){
         <div><button class="abtn dark" onclick="addStaff()">追加</button></div>
       </div>
     </div>
-    <table><thead><tr><th>名前</th><th>役割</th><th>PIN</th><th>在籍</th><th>操作</th></tr></thead><tbody id="stbl"></tbody></table>`;
+    <table><thead><tr><th>名前</th><th>役割</th><th>PIN</th><th>在籍</th><th>ボタンの色</th><th>操作</th></tr></thead><tbody id="stbl"></tbody></table>`;
   $('stbl').innerHTML = db.staff.map(s => `
     <tr>
       <td style="font-weight:600">${esc(s.name)}</td>
       <td><select class="sel" onchange="setRole(${s.id},this.value)"><option ${s.role==='キャスト'?'selected':''}>キャスト</option><option ${s.role==='スタッフ'?'selected':''}>スタッフ</option></select></td>
       <td>••••<button class="mini" onclick="resetPin(${s.id})">PIN再設定</button></td>
       <td><span class="pill ${s.active?'p-normal':''}" style="${s.active?'':'background:#eee;color:#777'}">${s.active?'在籍':'休止'}</span></td>
+      <td><select class="sel" onchange="setTheme(${s.id},this.value)">${Object.entries(THEMES).map(([k,t]) => `<option value="${k}" ${themeOf(s)===k?'selected':''}>${t.name}</option>`).join('')}</select> <span class="swatch glossy" style="${themeStyle(s)}">${esc(s.name)}</span></td>
       <td><button class="mini" onclick="toggleActive(${s.id})">${s.active?'休止にする':'在籍に戻す'}</button></td>
     </tr>`).join('');
 }
