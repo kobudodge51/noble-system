@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Members Noble 勤怠</title>
+<style>
+:root{--gold:#c9a96e;--ink:#0f0f14;--card:#1a1a22;--card2:#23232d;--line:#2e2e39;--text:#f5f1e8;--mute:#8e8c97;--ok:#4fbf86;--warn:#e0a458;--bad:#e46d6d;--violet:#a78bfa}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Hiragino Sans","Noto Sans JP",sans-serif;background:#e6e2d9;color:#1d1c20;min-height:100vh}
+button,input,select{font:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.35;cursor:not-allowed}
+.tabs{display:flex;gap:8px;justify-content:center;padding:12px;background:#d6d1c6;position:sticky;top:0;z-index:20}
+.tab{padding:8px 18px;border-radius:999px;border:1px solid #6b675d;background:transparent;color:#2a2823}
+.tab.on{background:#2a2823;color:#f5f1e8;border-color:#2a2823}
+#staff{display:none;width:390px;max-width:100%;margin:18px auto;min-height:820px;background:var(--ink);color:var(--text);border-radius:28px;padding:24px 20px;flex-direction:column;gap:14px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+#staff.show{display:flex}
+.logo{text-align:center;color:var(--text);line-height:1}
+.logo .m{font-family:Georgia,"Times New Roman",serif;font-size:13px;letter-spacing:.3em;color:#d9d4c7}
+.logo .n{font-family:Georgia,"Times New Roman",serif;font-size:44px;background:linear-gradient(180deg,#f3efe6,#bfb6a2);-webkit-background-clip:text;background-clip:text;color:transparent;margin-top:2px}
+.logo .p{font-size:10px;letter-spacing:.42em;color:#c9b58b;margin-top:4px}
+.hours{font-size:12px;color:var(--mute);text-align:center}
+h2{font-size:20px;margin:4px 0 0}
+.sub{font-size:13px;color:var(--mute)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.person{height:60px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:16px;font-weight:600;display:flex;align-items:center;gap:10px;padding:0 12px;text-align:left}
+.person:active{border-color:var(--gold)}
+.av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#3a3142,#5a4a3a);display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--gold);flex:none}
+.qr{height:200px;border-radius:18px;border:1px dashed var(--gold);background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.qrbox{width:110px;height:110px;background:repeating-conic-gradient(#f5f1e8 0 25%,#0f0f14 0 50%) 0 0/22px 22px;border-radius:8px;border:6px solid #f5f1e8}
+.btn{height:50px;border-radius:14px;border:1px solid var(--gold);background:transparent;color:var(--gold);font-weight:700;font-size:15px}
+.btn.fill{background:var(--gold);color:#0f0f14;border:none}
+.btn.ghostbtn{border:none;color:var(--mute);font-size:13px;height:40px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--card);padding:5px;border-radius:12px}
+.seg button{height:40px;border:none;border-radius:9px;background:transparent;color:var(--mute);font-weight:600;font-size:14px}
+.seg button.on{background:var(--gold);color:#0f0f14}
+.status{border-radius:16px;background:var(--card2);padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.pinrow{display:flex;gap:10px;justify-content:center}
+.dot{width:52px;height:52px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--gold)}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.keys button{height:54px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:20px}
+.keys button.ghost{color:var(--mute);font-size:14px}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.p-normal{background:#3a3222;color:var(--gold)}
+.p-doban{background:#2b2544;color:var(--violet)}
+.p-after{background:#3d2a33;color:#f0a6ca}
+.msg{font-size:13px;min-height:18px;text-align:center;color:var(--bad)}
+.mini-list{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+.foot{font-size:11px;color:#6f6d78;text-align:center;margin-top:auto}
+#admin{display:none;max-width:1180px;margin:18px auto;background:#f7f6f2;border-radius:16px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.12);grid-template-columns:200px 1fr;min-height:720px}
+#admin.show{display:grid}
+.side{background:#141418;color:#f5f1e8;padding:20px 14px;display:flex;flex-direction:column;gap:6px}
+.side .logo .n{font-size:26px}
+.side .logo .p{font-size:8px}
+.side .logo .m{font-size:10px}
+.nav{margin-top:18px;display:flex;flex-direction:column;gap:4px}
+.nav button{text-align:left;height:40px;padding:0 12px;border-radius:9px;border:none;background:transparent;color:#a8a6b0;font-size:14px}
+.nav button.on{background:#2a2930;color:var(--gold)}
+.main{display:flex;flex-direction:column;min-width:0}
+.top{background:#141418;color:#f5f1e8;padding:16px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.ttl{font-size:20px;font-weight:700}
+.body{padding:20px 24px 28px;display:flex;flex-direction:column;gap:14px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.inp,.sel{height:38px;border:1px solid #d6d3ca;border-radius:8px;padding:0 10px;background:#fff;color:#1d1c20}
+.abtn{height:38px;padding:0 14px;border-radius:9px;border:1px solid #c9b58b;background:#fff;color:#7a5f25;font-weight:600;font-size:14px}
+.abtn.dark{background:#141418;border-color:#141418;color:#f5f1e8}
+.abtn.danger{background:#fff;border-color:#e46d6d;color:#b64242}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stat{background:#fff;border:1px solid #e2dfd6;border-radius:12px;padding:12px 14px}
+.stat .k{font-size:12px;color:#77747c}
+.stat .v{font-size:24px;font-weight:700;margin-top:2px}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e2dfd6;border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #ecE9e1;font-size:14px;vertical-align:middle}
+th{background:#faf9f6;color:#6e6b73;font-weight:600;font-size:12px}
+tr:last-child td{border-bottom:none}
+.tag{font-size:12px;padding:2px 8px;border-radius:6px;background:#eeece6;color:#55525a}
+.tag.qr{background:#e4f1ea;color:#2e7d4f}
+.tag.man{background:#f3ece0;color:#8a6a2e}
+.mini{height:28px;padding:0 9px;border-radius:7px;border:1px solid #c9b58b;background:#fff;color:#7a5f25;font-size:12px;font-weight:600;margin-left:4px}
+.mini.red{border-color:#e46d6d;color:#b64242}
+.empty{text-align:center;color:#8e8c97;padding:28px}
+.card{background:#fff;border:1px solid #e2dfd6;border-radius:12px;padding:16px}
+.sgrid{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;align-items:end}
+.lbl{font-size:12px;color:#6e6b73;display:block;margin-bottom:4px}
+.logrow{display:flex;gap:14px;padding:10px 0;border-bottom:1px solid #ecE9e1;font-size:14px}
+.logrow:last-child{border-bottom:none}
+.logt{color:#8e8c97;min-width:96px;font-size:13px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal.show{display:flex}
+.box{background:#fff;color:#1d1c20;border-radius:16px;width:560px;max-width:100%;overflow:hidden}
+.mh{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid #ecE9e1}
+.mh h3{margin:0;font-size:17px}
+.x{border:none;background:none;font-size:22px;color:#6e6b73}
+.mb{padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.mf{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid #ecE9e1}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fgrid .full{grid-column:1/-1}
+.fgrid input,.fgrid select{width:100%;height:40px;border:1px solid #d6d3ca;border-radius:8px;padding:0 10px;background:#fff}
+.merr{color:#b64242;font-size:13px;min-height:18px}
+.toasts{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:60}
+.toast{background:#141418;color:#f5f1e8;padding:10px 16px;border-radius:10px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.toast.ok{border-left:4px solid var(--ok)}
+.toast.warn{border-left:4px solid var(--warn)}
+.camwrap{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:70;padding:20px}
+.camwrap.show{display:flex}
+#cam{width:min(90vw,360px);border-radius:14px;background:#000}
+@media (max-width:820px){#admin{grid-template-columns:1fr}.side{flex-direction:row;flex-wrap:wrap;align-items:center}.nav{flex-direction:row;margin-top:0}.cards{grid-template-columns:1fr 1fr}.sgrid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<div class="tabs">
+  <button class="tab on" id="t-staff" onclick="showView('staff')">スタッフ画面（スマホ）</button>
+  <button class="tab" id="t-admin" onclick="showView('admin')">管理者画面（パソコン）</button>
+</div>
+
+<div id="staff" class="show"></div>
+
+<div id="admin">
+  <aside class="side">
+    <div class="logo"><div class="m">members</div><div class="n">Noble</div><div class="p">PRIVATE LOUNGE</div></div>
+    <nav class="nav">
+      <button data-v="list" onclick="setAdminView('list')">出退勤一覧</button>
+      <button data-v="staff" onclick="setAdminView('staff')">スタッフ管理</button>
+      <button data-v="logs" onclick="setAdminView('logs')">操作履歴</button>
+    </nav>
+  </aside>
+  <section class="main">
+    <header class="top" id="ahead"></header>
+    <div class="body" id="abody"></div>
+  </section>
+</div>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <div class="mh"><h3 id="mT"></h3><button class="x" onclick="closeModal()">×</button></div>
+    <div class="mb" id="mB"></div>
+    <div class="mf"><button class="abtn" onclick="closeModal()">キャンセル</button><button class="abtn dark" id="mOk">OK</button></div>
+  </div>
+</div>
+
+<div class="camwrap" id="camWrap">
+  <video id="cam" playsinline muted></video>
+  <div class="sub" style="color:#d9d4c7">店頭の共通QRをカメラに向けてください</div>
+  <button class="btn" onclick="stopCam()">閉じる</button>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+const KEY = 'members-noble-kintai-demo-v3';
+const KINDS = ['通常','同伴','アフター'];
+const DEMO_PIN = '1234';
+
+function seed(){
+  const ago = m => Date.now() - m*60000;
+  return {
+    seq: 100,
+    shopQR: 'NOBLE-SHOP-01',
+    staff: [
+      {id:1,name:'ゆき',role:'キャスト',pin:DEMO_PIN,active:true},
+      {id:2,name:'さくら',role:'キャスト',pin:DEMO_PIN,active:true},
+      {id:3,name:'まい',role:'キャスト',pin:DEMO_PIN,active:true},
+      {id:4,name:'あかり',role:'キャスト',pin:DEMO_PIN,active:true},
+      {id:5,name:'みほ',role:'キャスト',pin:DEMO_PIN,active:true},
+      {id:6,name:'店長',role:'スタッフ',pin:DEMO_PIN,active:true}
+    ],
+    records: [
+      {id:1,staffId:1,kind:'通常',inAt:ago(150),outAt:null,source:'QR',memo:'',edited:false},
+      {id:2,staffId:2,kind:'同伴',inAt:ago(90),outAt:null,source:'QR',memo:'',edited:false},
+      {id:3,staffId:3,kind:'アフター',inAt:ago(300),outAt:ago(40),source:'手入力',memo:'QRが読めなかったため',edited:true},
+      {id:4,staffId:4,kind:'通常',inAt:ago(60),outAt:null,source:'QR',memo:'',edited:false},
+      {id:5,staffId:6,kind:'通常',inAt:ago(420),outAt:ago(60),source:'QR',memo:'',edited:false}
+    ],
+    logs: [{t:ago(5),text:'サンプルデータを読み込みました'}]
+  };
+}
+function load(){ try{ const s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; }catch(e){ return null; } }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){} }
+let db = load() || seed();
+if(!db.shopQR) db.shopQR = 'NOBLE-SHOP-01';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const staffById = id => db.staff.find(s => s.id === id);
+const nameOf = id => (staffById(id) || {name:'(削除済)'}).name;
+const fmtT = ms => ms ? new Date(ms).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'}) : '—';
+const dayKey = ms => { const d = new Date(ms); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const durMin = (a,b) => Math.max(0, Math.round(((b == null ? Date.now() : b) - a) / 60000));
+const fmtMin = m => Math.floor(m/60)+'時間'+String(m%60).padStart(2,'0')+'分';
+const pillOf = k => `<span class="pill ${k==='同伴'?'p-doban':k==='アフター'?'p-after':'p-normal'}">${esc(k)}</span>`;
+const toLocalInput = ms => { const d = new Date(ms); const p = n => String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+function nid(){ db.seq = (db.seq || 100) + 1; return db.seq; }
+function log(text){ db.logs.unshift({t:Date.now(), text}); db.logs = db.logs.slice(0,300); }
+function commit(){ save(); }
+function toast(msg, type){
+  const t = document.createElement('div');
+  t.className = 'toast ' + (type || '');
+  t.textContent = msg;
+  $('toasts').appendChild(t);
+  setTimeout(() => t.remove(), 2600);
+}
+function openRecordOf(staffId){ return db.records.find(r => r.staffId === staffId && r.outAt === null); }
+
+let st = { gate:false, who:null, pin:'', pinErr:false, ok:false, kind:'通常' };
+
+function renderStaff(){
+  let h = `<div class="logo"><div class="m">members</div><div class="n">Noble</div><div class="p">PRIVATE LOUNGE</div></div>
+    <div class="hours">営業時間 20:00〜24:30 ／ 定休日 日・月</div>`;
+
+  if(!st.gate){
+    h += `<div><h2>店頭のQRを読み取ってください</h2><div class="sub">読み取ると、名前を選ぶ画面が開きます</div></div>
+      <div class="qr"><div class="qrbox"></div><div class="sub">店頭の共通QR</div></div>
+      <button class="btn fill" onclick="camScan()">カメラでQRを読む</button>
+      <button class="btn" onclick="openGate()">QRを読み取る（試作）</button>`;
+  }
+  else if(!st.ok){
+    if(!st.who){
+      const list = db.staff.filter(s => s.active);
+      h += `<div><h2>お名前を選んでください</h2><div class="sub">ご自分の名前をタップしてください</div></div>
+        <div class="grid2">` + list.map(s => `<button class="person" onclick="pickWho(${s.id})"><span class="av">${esc(s.name.slice(0,1))}</span>${esc(s.name)}</button>`).join('') + `</div>
+        <button class="btn ghostbtn" onclick="closeGate()">QRの画面に戻る</button>`;
+    } else {
+      h += `<div><h2>${esc(nameOf(st.who))} さん</h2><div class="sub">PIN（4桁）を入力してください</div></div>
+        <div class="pinrow">${[0,1,2,3].map(i => `<div class="dot">${st.pin.length>i?'●':''}</div>`).join('')}</div>
+        <div class="msg">${st.pinErr ? 'PINが違います。もう一度入力してください' : ''}</div>
+        <div class="keys">${[1,2,3,4,5,6,7,8,9].map(n => `<button onclick="pressKey('${n}')">${n}</button>`).join('')}
+          <button class="ghost" onclick="backWho()">戻る</button><button onclick="pressKey('0')">0</button><button class="ghost" onclick="pressKey('del')">⌫</button></div>
+        <div class="sub" style="text-align:center">試作用のPIN: ${DEMO_PIN}</div>`;
+    }
+  }
+  else {
+    const who = st.who;
+    const rec = openRecordOf(who);
+    const todays = db.records.filter(r => r.staffId === who && dayKey(r.inAt) === dayKey(Date.now())).sort((a,b) => b.inAt - a.inAt);
+    h += `<div><h2>${esc(nameOf(who))} さん</h2><div class="sub">${new Date().toLocaleDateString('ja-JP',{month:'long',day:'numeric',weekday:'short'})}</div></div>
+      <div class="status">
+        <div class="sub">今の状態</div>
+        ${rec
+          ? `<div style="font-size:18px;font-weight:700;color:var(--ok)">出勤中　${fmtT(rec.inAt)} から（${durMin(rec.inAt)}分）</div>${pillOf(rec.kind)}`
+          : `<div style="font-size:18px;font-weight:700;color:var(--mute)">未出勤</div>`}
+      </div>
+      ${rec ? '' : `<div><div class="sub" style="margin-bottom:8px">種類を選んでください</div>
+        <div class="seg">${KINDS.map(k => `<button class="${st.kind===k?'on':''}" onclick="setKind('${k}')">${k}</button>`).join('')}</div></div>`}
+      <div class="mini-list">${todays.length ? '本日の記録' : ''}${todays.map(r => `<div>${fmtT(r.inAt)} 〜 ${r.outAt ? fmtT(r.outAt) : '出勤中'}　${esc(r.kind)}</div>`).join('')}</div>
+      <div style="margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <button class="btn fill" style="height:72px;font-size:18px" ${rec?'disabled':''} onclick="clockIn()">出勤</button>
+        <button class="btn" style="height:72px;font-size:18px" ${rec?'':'disabled'} onclick="clockOut()">退勤</button>
+      </div>
+      <button class="btn ghostbtn" onclick="logout()">別の人の打刻へ</button>`;
+  }
+  h += `<div class="foot">店頭の共通QRで開く画面です</div>`;
+  $('staff').innerHTML = h;
+}
+
+function openGate(){ st.gate = true; renderStaff(); }
+function closeGate(){ st = { gate:false, who:null, pin:'', pinErr:false, ok:false, kind:'通常' }; renderStaff(); }
+function pickWho(id){ st.who = id; st.pin = ''; st.pinErr = false; renderStaff(); }
+function backWho(){ st.who = null; st.pin = ''; st.pinErr = false; renderStaff(); }
+function logout(){ st = { gate:true, who:null, pin:'', pinErr:false, ok:false, kind:'通常' }; renderStaff(); }
+function setKind(k){ st.kind = k; renderStaff(); }
+function pressKey(k){
+  if(k === 'del'){ st.pin = st.pin.slice(0,-1); st.pinErr = false; renderStaff(); return; }
+  if(st.pin.length >= 4) return;
+  st.pin += k; st.pinErr = false;
+  if(st.pin.length === 4){
+    const s = staffById(st.who);
+    if(s && st.pin === s.pin){ st.ok = true; st.pin = ''; st.kind = '通常'; log(`${s.name}：PINで本人確認`); commit(); }
+    else { st.pinErr = true; st.pin = ''; }
+  }
+  renderStaff();
+}
+function clockIn(){
+  if(openRecordOf(st.who)){ toast('すでに出勤中です', 'warn'); return; }
+  const s = staffById(st.who);
+  db.records.push({id:nid(), staffId:st.who, kind:st.kind, inAt:Date.now(), outAt:null, source:'QR', memo:'', edited:false});
+  log(`${s.name}：出勤（${st.kind}・QR）`); commit();
+  toast(`${s.name}さん、出勤しました（${st.kind}）`, 'ok');
+  renderStaff(); renderAdminIfOpen();
+}
+function clockOut(){
+  const r = openRecordOf(st.who);
+  if(!r){ toast('出勤中の記録がありません', 'warn'); return; }
+  r.outAt = Date.now();
+  const s = staffById(st.who);
+  log(`${s.name}：退勤（拘束 ${fmtMin(durMin(r.inAt, r.outAt))}）`); commit();
+  toast(`${s.name}さん、退勤しました（拘束 ${fmtMin(durMin(r.inAt, r.outAt))}）`, 'ok');
+  renderStaff(); renderAdminIfOpen();
+}
+
+let camStream = null, camTimer = null;
+async function camScan(){
+  if(!('BarcodeDetector' in window) || !navigator.mediaDevices){
+    toast('この端末ではカメラ読み取りが使えません。「QRを読み取る（試作）」を使ってください', 'warn'); return;
+  }
+  try{
+    camStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    const v = $('cam'); v.srcObject = camStream; await v.play();
+    $('camWrap').classList.add('show');
+    const det = new BarcodeDetector({formats:['qr_code']});
+    const loop = async () => {
+      if(!$('camWrap').classList.contains('show')) return;
+      try{
+        const codes = await det.detect(v);
+        if(codes.some(c => c.rawValue === db.shopQR)){ stopCam(); openGate(); toast('QRを読み取りました', 'ok'); return; }
+      }catch(e){}
+      camTimer = setTimeout(loop, 300);
+    };
+    loop();
+  }catch(e){
+    toast('カメラを開けませんでした。「QRを読み取る（試作）」を使ってください', 'warn');
+  }
+}
+function stopCam(){
+  clearTimeout(camTimer);
+  if(camStream){ camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+  $('cam').srcObject = null;
+  $('camWrap').classList.remove('show');
+}
+
+let ad = { view:'list', date: dayKey(Date.now()), q:'', kind:'すべて', status:'すべて' };
+
+function setAdminView(v){ ad.view = v; renderAdmin(); }
+function renderAdminIfOpen(){ if($('admin').classList.contains('show')) refreshAdminList(); }
+
+function renderAdmin(){
+  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.v === ad.view));
+  if(ad.view === 'list') listShell();
+  else if(ad.view === 'staff') staffShell();
+  else logShell();
+}
+
+function listShell(){
+  $('ahead').innerHTML = `<div><div style="font-size:11px;letter-spacing:.2em;color:#c9a96e">Members Noble ／ 管理</div><div class="ttl">出退勤一覧</div></div>
+    <div><button class="abtn dark" onclick="openRecord(null)">＋ 手入力で追加</button></div>`;
+  $('abody').innerHTML = `
+    <div class="toolbar">
+      <input class="inp" type="date" id="adate" value="${ad.date}" onchange="ad.date=this.value;refreshAdminList()">
+      <button class="abtn" onclick="ad.date=dayKey(Date.now());listShell()">今日</button>
+      <input class="inp" id="aq" placeholder="名前で検索" value="${esc(ad.q)}" oninput="ad.q=this.value;refreshAdminList()">
+      <select class="sel" onchange="ad.kind=this.value;refreshAdminList()">${['すべて',...KINDS].map(k => `<option ${ad.kind===k?'selected':''}>${k}</option>`).join('')}</select>
+      <select class="sel" onchange="ad.status=this.value;refreshAdminList()">${['すべて','出勤中','退勤済'].map(k => `<option ${ad.status===k?'selected':''}>${k}</option>`).join('')}</select>
+    </div>
+    <div class="cards" id="stats"></div>
+    <table><thead><tr><th>スタッフ</th><th>種類</th><th>出勤</th><th>退勤</th><th>拘束</th><th>入力元</th><th>状態</th><th>操作</th></tr></thead><tbody id="tbl"></tbody></table>
+    <div class="sub">店頭QRの値：${esc(db.shopQR)}（この値をQRコードにして店頭に置きます）</div>`;
+  refreshAdminList();
+}
+function refreshAdminList(){
+  if(ad.view !== 'list' || !$('tbl')) return;
+  const dayRecs = db.records.filter(r => dayKey(r.inAt) === ad.date || r.outAt === null);
+  const f = dayRecs.filter(r =>
+    (ad.kind === 'すべて' || r.kind === ad.kind) &&
+    (ad.status === 'すべて' || (ad.status === '出勤中' ? r.outAt === null : r.outAt !== null)) &&
+    (!ad.q || nameOf(r.staffId).includes(ad.q))
+  ).sort((a,b) => b.inAt - a.inAt);
+  const open = db.records.filter(r => r.outAt === null);
+  const totalMin = f.reduce((s,r) => s + durMin(r.inAt, r.outAt), 0);
+  $('stats').innerHTML = `
+    <div class="stat"><div class="k">出勤中（全体）</div><div class="v">${open.length}名</div></div>
+    <div class="stat"><div class="k">同伴中（全体）</div><div class="v">${open.filter(r=>r.kind==='同伴').length}名</div></div>
+    <div class="stat"><div class="k">表示中の記録</div><div class="v">${f.length}件</div></div>
+    <div class="stat"><div class="k">拘束時間の合計（表示中）</div><div class="v">${fmtMin(totalMin)}</div></div>`;
+  $('tbl').innerHTML = f.length ? f.map(r => `
+    <tr>
+      <td style="font-weight:600">${esc(nameOf(r.staffId))}</td>
+      <td>${pillOf(r.kind)}</td>
+      <td>${fmtT(r.inAt)}</td>
+      <td>${fmtT(r.outAt)}</td>
+      <td>${r.outAt ? fmtMin(durMin(r.inAt, r.outAt)) : `<span style="color:#2e7d4f">${fmtMin(durMin(r.inAt))}〜</span>`}</td>
+      <td><span class="tag ${r.source==='QR'?'qr':'man'}">${esc(r.source)}</span>${r.edited?' <span class="tag">修正あり</span>':''}</td>
+      <td style="color:${r.outAt?'#6e6b73':'#2e7d4f'}">${r.outAt?'退勤済':'出勤中'}</td>
+      <td><button class="mini" onclick="openRecord(${r.id})">編集</button>${r.outAt?'':`<button class="mini" onclick="checkoutNow(${r.id})">退勤</button>`}<button class="mini red" onclick="askDelete(${r.id})">削除</button></td>
+    </tr>`).join('') : `<tr><td colspan="8" class="empty">該当する記録はありません</td></tr>`;
+}
+function checkoutNow(id){
+  const r = db.records.find(x => x.id === id);
+  if(!r || r.outAt !== null) return;
+  r.outAt = Date.now(); log(`${nameOf(r.staffId)}：退勤（管理者操作）`); commit();
+  toast(`${nameOf(r.staffId)}さんの退勤を入れました`, 'ok');
+  refreshAdminList();
+}
+
+function openRecord(id){
+  const r = id ? db.records.find(x => x.id === id) : null;
+  const active = db.staff.filter(s => s.active || (r && s.id === r.staffId));
+  const body = `<div class="fgrid">
+    <div><label class="lbl">スタッフ</label><select id="m-staff">${active.map(s => `<option value="${s.id}" ${r&&r.staffId===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>
+    <div><label class="lbl">種類</label><select id="m-kind">${KINDS.map(k => `<option ${r&&r.kind===k?'selected':''}>${k}</option>`).join('')}</select></div>
+    <div><label class="lbl">出勤</label><input type="datetime-local" id="m-in" value="${toLocalInput(r ? r.inAt : Date.now())}"></div>
+    <div><label class="lbl">退勤（空欄なら出勤中）</label><input type="datetime-local" id="m-out" value="${r && r.outAt ? toLocalInput(r.outAt) : ''}"></div>
+    <div class="full"><label class="lbl">メモ</label><input id="m-memo" value="${esc(r ? r.memo : '')}" placeholder="例: QRが読めなかったため"></div>
+    </div>`;
+  openModal(r ? '記録を修正' : '手入力で追加', body, '保存する', () => saveRecord(id));
+}
+function saveRecord(id){
+  const staffId = +$('m-staff').value, kind = $('m-kind').value;
+  const inV = $('m-in').value, outV = $('m-out').value, memo = $('m-memo').value.trim();
+  if(!inV) return '出勤の日時を入れてください';
+  const inAt = new Date(inV).getTime();
+  const outAt = outV ? new Date(outV).getTime() : null;
+  if(outAt !== null && outAt <= inAt) return '退勤は出勤より後の時刻にしてください';
+  const newEnd = outAt === null ? Infinity : outAt;
+  for(const o of db.records){
+    if(o.id === id || o.staffId !== staffId) continue;
+    const oEnd = o.outAt === null ? Infinity : o.outAt;
+    if(o.inAt < newEnd && inAt < oEnd) return `${nameOf(staffId)}さんは、同じ時間帯に別の記録があります`;
+  }
+  if(id){
+    const r = db.records.find(x => x.id === id);
+    Object.assign(r, {staffId, kind, inAt, outAt, memo, edited:true});
+    log(`修正：${nameOf(staffId)}（${kind}）`);
+  } else {
+    db.records.push({id:nid(), staffId, kind, inAt, outAt, source:'手入力', memo, edited:false});
+    log(`手入力で追加：${nameOf(staffId)}（${kind}）`);
+  }
+  commit(); closeModal(); refreshAdminList();
+  toast('保存しました', 'ok');
+  return true;
+}
+function askDelete(id){
+  const r = db.records.find(x => x.id === id); if(!r) return;
+  openModal('記録を削除', `<p style="margin:0">${esc(nameOf(r.staffId))}さんの記録（${esc(r.kind)}・${fmtT(r.inAt)}〜${fmtT(r.outAt)}）を削除します。元に戻せません。</p>`,
+    '削除する', () => {
+      db.records = db.records.filter(x => x.id !== id);
+      log(`削除：${nameOf(r.staffId)}（${r.kind}）`); commit(); refreshAdminList();
+      toast('削除しました'); return true;
+    }, true);
+}
+
+function staffShell(){
+  $('ahead').innerHTML = `<div><div style="font-size:11px;letter-spacing:.2em;color:#c9a96e">Members Noble ／ 管理</div><div class="ttl">スタッフ管理</div></div>`;
+  $('abody').innerHTML = `
+    <div class="card">
+      <div class="sgrid">
+        <div><label class="lbl">名前</label><input class="inp" id="sn" style="width:100%" placeholder="例: はるか"></div>
+        <div><label class="lbl">役割</label><select class="sel" id="sr" style="width:100%"><option>キャスト</option><option>スタッフ</option></select></div>
+        <div><label class="lbl">PIN（4桁）</label><input class="inp" id="sp" style="width:100%" maxlength="4" inputmode="numeric" placeholder="1234"></div>
+        <div><button class="abtn dark" onclick="addStaff()">追加</button></div>
+      </div>
+    </div>
+    <table><thead><tr><th>名前</th><th>役割</th><th>PIN</th><th>在籍</th><th>操作</th></tr></thead><tbody id="stbl"></tbody></table>`;
+  $('stbl').innerHTML = db.staff.map(s => `
+    <tr>
+      <td style="font-weight:600">${esc(s.name)}</td>
+      <td><select class="sel" onchange="setRole(${s.id},this.value)"><option ${s.role==='キャスト'?'selected':''}>キャスト</option><option ${s.role==='スタッフ'?'selected':''}>スタッフ</option></select></td>
+      <td>••••<button class="mini" onclick="resetPin(${s.id})">PIN再設定</button></td>
+      <td><span class="pill ${s.active?'p-normal':''}" style="${s.active?'':'background:#eee;color:#777'}">${s.active?'在籍':'休止'}</span></td>
+      <td><button class="mini" onclick="toggleActive(${s.id})">${s.active?'休止にする':'在籍に戻す'}</button></td>
+    </tr>`).join('');
+}
+function addStaff(){
+  const name = $('sn').value.trim(), role = $('sr').value, pin = $('sp').value.trim();
+  if(!name){ toast('名前を入れてください', 'warn'); return; }
+  if(!/^\d{4}$/.test(pin)){ toast('PINは4桁の数字で入れてください', 'warn'); return; }
+  if(db.staff.some(s => s.name === name)){ toast('同じ名前のスタッフがいます', 'warn'); return; }
+  db.staff.push({id:nid(), name, role, pin, active:true});
+  log(`スタッフ追加：${name}（${role}）`); commit(); staffShell(); toast(`${name}さんを追加しました`, 'ok');
+}
+function setRole(id, role){ const s = staffById(id); s.role = role; log(`役割変更：${s.name}→${role}`); commit(); }
+function toggleActive(id){ const s = staffById(id); s.active = !s.active; log(`${s.active?'在籍に戻した':'休止にした'}：${s.name}`); commit(); staffShell(); }
+function resetPin(id){
+  const s = staffById(id);
+  openModal('PINの再設定', `<label class="lbl">${esc(s.name)}さんの新しいPIN（4桁）</label><input class="inp" id="m-pin" maxlength="4" inputmode="numeric" style="width:100%" placeholder="4桁の数字">`,
+    '変更する', () => {
+      const p = $('m-pin').value.trim();
+      if(!/^\d{4}$/.test(p)) return 'PINは4桁の数字で入れてください';
+      s.pin = p; log(`PIN再設定：${s.name}`); commit(); staffShell(); toast('PINを変更しました', 'ok'); return true;
+    });
+}
+
+function logShell(){
+  $('ahead').innerHTML = `<div><div style="font-size:11px;letter-spacing:.2em;color:#c9a96e">Members Noble ／ 管理</div><div class="ttl">操作履歴</div></div>`;
+  $('abody').innerHTML = `<div class="card">${db.logs.length ? db.logs.slice(0,120).map(l => `<div class="logrow"><div class="logt">${new Date(l.t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</div><div>${esc(l.text)}</div></div>`).join('') : '<div class="empty">まだ操作はありません</div>'}</div>`;
+}
+
+function openModal(title, body, okText, onOk, danger){
+  $('mT').textContent = title;
+  $('mB').innerHTML = body + '<div class="merr" id="merr"></div>';
+  const ok = $('mOk');
+  ok.textContent = okText;
+  ok.className = 'abtn ' + (danger ? 'danger' : 'dark');
+  ok.onclick = () => {
+    const r = onOk();
+    if(r === true) closeModal();
+    else if(typeof r === 'string') { const e = $('merr'); if(e) e.textContent = r; else toast(r, 'warn'); }
+  };
+  $('modal').classList.add('show');
+}
+function closeModal(){ $('modal').classList.remove('show'); }
+$('modal').addEventListener('click', e => { if(e.target === $('modal')) closeModal(); });
+
+function showView(v){
+  $('staff').classList.toggle('show', v === 'staff');
+  $('admin').classList.toggle('show', v === 'admin');
+  $('t-staff').classList.toggle('on', v === 'staff');
+  $('t-admin').classList.toggle('on', v === 'admin');
+  if(v === 'admin') renderAdmin();
+}
+
+renderStaff();
+renderAdmin();
+</script>
+</body>
+</html>
