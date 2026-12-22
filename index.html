@@ -654,6 +654,126 @@ input[type=date]{min-height:44px;font-size:16px;padding:8px 12px;cursor:pointer;
   .side.more .nav button.mbtn{display:none}
 }
 .qa button{display:flex;align-items:center;justify-content:center;gap:8px}
+.scrim{display:none}
+.score{background:#fff;border:1px solid #e8e2d6;border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 2px 10px rgba(40,30,20,.05);color:#1d1c20}
+.score-top{display:flex;align-items:center;gap:16px}
+.score-ring{--p:0;--c:#c9a96e;width:96px;height:96px;border-radius:50%;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;background:conic-gradient(var(--c) calc(var(--p) * 1%),#efebe3 0);position:relative}
+.score-ring::before{content:"";position:absolute;inset:8px;border-radius:50%;background:#fff}
+.score-ring b,.score-ring small{position:relative;z-index:1}
+.score-ring b{font-size:30px;font-weight:800;line-height:1}
+.score-ring small{font-size:12px;color:#8a8790}
+.score-txt{min-width:0}
+.score-k{font-size:12px;letter-spacing:.12em;color:#8a6a2c;font-weight:800}
+.score-msg{font-size:20px;font-weight:800;margin-top:2px}
+.score-sub{font-size:12px;color:#8a8790;margin-top:4px}
+.score-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.sc-i{display:flex;align-items:center;gap:8px;border:1px solid #efe9de;border-radius:12px;padding:10px;min-width:0;background:#fbf9f5}
+.sc-i.ok{border-color:#cfe6d7;background:#f3faf5}
+.sc-i.warn{border-color:#eedcb8;background:#fdf8ec}
+.sc-i.ng{border-color:#efc7c7;background:#fdf3f3}
+.sc-d{width:10px;height:10px;border-radius:50%;flex:none;background:#2e7d4f}
+.sc-i.warn .sc-d{background:#c98a3a}
+.sc-i.ng .sc-d{background:#b64242}
+.sc-t{min-width:0;flex:1;display:flex;flex-direction:column}
+.sc-t b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc-t small{font-size:12px;color:#6e6b73;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc-go{flex:none;height:30px;padding:0 10px;border-radius:8px;border:1px solid #c9a96e;background:#fff;color:#7a5f25;font-weight:800;font-size:12px;font-family:inherit}
+.brow{display:grid;grid-template-columns:28px repeat(3,minmax(0,1fr));gap:6px;align-items:center;margin-top:8px}
+.brow b{font-size:15px;text-align:center}
+.bhead{display:grid;grid-template-columns:28px repeat(3,minmax(0,1fr));gap:6px;font-size:12px;color:#8a8790;margin-top:12px}
+.bhead span:first-child{display:none}
+.brow select{min-width:0;width:100%}
+.fld-row span{flex:none}
+#admin,#admin *,#staff,#staff *{box-sizing:border-box}
+#admin .card,#admin .tile,#admin .bd,#admin .score,#admin .hbars,#admin .wbars{max-width:100%;min-width:0}
+#admin input,#admin select,#admin textarea,#staff input,#staff select,#staff textarea{max-width:100%}
+html,body{overflow-x:hidden;max-width:100%}
+@media (max-width:700px){
+  .score-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .score-ring{width:84px;height:84px}
+  .score-ring b{font-size:26px}
+  .brow{grid-template-columns:24px repeat(3,minmax(0,1fr))}
+  .bhead{display:none}
+  .m-app{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px}
+  .mhamb{display:flex;align-items:center;gap:6px;height:44px;padding:0 12px;border-radius:12px;border:1px solid #c9a96e;background:#3a2c1c;color:#f5d28a;font-size:14px;font-weight:800;font-family:inherit;flex:none}
+  .mhamb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+  .m-app .mhd{min-width:0}
+  .m-app .mhd b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+  .m-app .mhd span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+  /* drawer: slides in from the left, opened by MENU */
+  .side{position:fixed;top:0;bottom:0;left:0;width:272px;max-width:84vw;margin:0;transform:translateX(-106%);transition:transform .22s ease;z-index:200;display:flex;flex-direction:column;padding:18px 14px calc(18px + env(safe-area-inset-bottom));border-radius:0 22px 22px 0;background:#141418;box-shadow:12px 0 34px rgba(0,0,0,.4);overflow-y:auto;overflow-x:hidden}
+  #admin.drawer .side{transform:none}
+  #admin.drawer .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:190}
+  .side .logo{display:block;margin-bottom:6px}
+  .side .logo .n{font-size:30px}
+  .side .sideqr{display:none}
+  .nav{display:flex;flex-direction:column;gap:4px;margin:12px 0 0;width:100%}
+  .nav button{display:flex !important;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;height:48px;width:100%;padding:0 12px;border:none;border-radius:12px;background:transparent;color:#d8d3c8;font-size:15px;font-weight:700;line-height:1.2;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nav button.on{background:#2a2730;color:#f5d28a}
+  .nav button.mbtn{display:none !important}
+  .nav button .ni,.nav button .ni svg{width:22px;height:22px}
+  .nav button.out{color:#e8a0a0;margin-top:10px}
+  .nav .switch{background:#f3ead3;color:#1d1c20;margin-bottom:6px}
+  #admin{padding-bottom:20px}
+}
+@media (max-width:700px){
+  .side .nav button.mainb,.side .nav button{font-size:15px;letter-spacing:0;justify-content:flex-start;text-align:left;text-overflow:clip;overflow:visible}
+  .side .nav button.mainb{display:flex !important;align-items:center}
+  .sc-t b{white-space:normal;line-height:1.3;overflow:visible;text-overflow:clip}
+  .sc-t small{white-space:normal;overflow:visible;text-overflow:clip}
+  .sc-i{align-items:flex-start}
+  .sc-go{align-self:center}
+}
+/* compact layout: less padding and fewer vertical scrolls */
+#admin .body{padding:8px}
+#admin .card,#admin .tile{padding:10px;margin-bottom:8px}
+#admin .tv2{gap:8px}
+#admin .cards,#admin .kpis,#admin .qa{gap:6px}
+#admin .qa button{min-height:40px;padding:6px 8px;font-size:13px}
+#admin .card h4,#admin .tile h4{margin-bottom:6px}
+#admin .score{padding:10px;margin-bottom:8px}
+#admin .score-ring{width:72px;height:72px}
+#admin .score-ring::before{inset:6px}
+#admin .score-ring b{font-size:22px}
+#admin .score-msg{font-size:15px}
+#admin .score-grid{gap:5px;margin-top:8px}
+#admin .sc-i{padding:6px 8px;gap:6px}
+#admin .sc-t b{font-size:12px}
+#admin .sc-t small{font-size:11px}
+#admin .sc-go{height:24px;font-size:11px;padding:0 8px}
+#admin .bd{padding:10px;margin-bottom:8px}
+#admin .bd-title{font-size:20px}
+#admin .bd-stats{margin:8px 0;gap:6px}
+#admin .bd-stat{padding:8px 10px}
+#admin .bd-stat .v{font-size:22px}
+#admin .bd-tabs{margin:4px 0 6px}
+#admin .bd-tab{height:28px;padding:0 10px;font-size:12px}
+#admin .bd-table td,#admin .bd-table th{padding:5px 6px;font-size:12px}
+#admin table td,#admin table th{padding:6px 6px;font-size:12px}
+#admin .todo-i{padding:7px 8px;margin-bottom:6px}
+@media (max-width:700px){
+  #admin{font-size:13px}
+  #admin .body{padding:6px}
+  #admin .m-app{padding:8px 10px}
+  #admin .m-app .mhd b{font-size:18px}
+  #admin .ttl{font-size:17px}
+  #admin .top{padding:6px 10px}
+  #admin .card,#admin .tile{padding:8px}
+  #admin .bd{padding:8px}
+  #admin .score{padding:8px}
+  #admin .score-top{gap:10px}
+  #admin .score-ring{width:60px;height:60px}
+  #admin .score-ring b{font-size:18px}
+  #admin .score-msg{font-size:14px}
+  #admin .score-sub{display:none}
+  #admin .score-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #admin .sc-i{flex-direction:column;align-items:flex-start}
+  #admin .sc-go{align-self:flex-start}
+  #admin .qa{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #admin .bd-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #admin .abtn,#admin .btn{min-height:36px;height:36px;font-size:13px;padding:0 10px}
+  #admin input[type=date],#admin .inp,#admin .sel{min-height:36px;font-size:14px}
+}
 </style>
 </head>
 <body>
@@ -689,8 +809,9 @@ input[type=date]{min-height:44px;font-size:16px;padding:8px 12px;cursor:pointer;
       <button class="out" onclick="adminLogout()"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4.5h4a1.5 1.5 0 0 1 1.5 1.5v12A1.5 1.5 0 0 1 18 19.5h-4"/><path d="M10 8l-4 4 4 4M6 12h10"/></svg></span>ログアウト</button>
     </nav>
   </aside>
+  <div class="scrim" onclick="toggleMoreMenu()"></div>
   <section class="main">
-    <div class="m-app"><div class="mhd"><b>Members Noble</b><span>勤怠・シフト管理（管理者）</span></div><button class="mmenu" onclick="toggleMoreMenu()">≡ メニュー</button></div>
+    <div class="m-app"><button class="mhamb" onclick="toggleMoreMenu()" aria-label="メニューを開く"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>MENU</span></button><div class="mhd"><b>Members Noble</b><span>勤怠・シフト管理（管理者）</span></div></div>
     <header class="top"><div id="ahead" class="ahead-in"></div><div id="clock" aria-live="off"></div></header>
     <div class="body" id="abody"></div>
   </section>
@@ -1131,11 +1252,51 @@ function homeHtml(){
     <div class="hl">今日の打刻</div>
     <div class="card2">${todays.length ? todays.map(r => `<div class="rrow">${fmtT(r.inAt)} 〜 ${r.outAt ? fmtT(r.outAt) : '出勤中'}　${pillOf(r.kind)}${apTag(r)}${r.after ? ` ・アフター${r.afterEnd ? ' ' + esc(r.afterEnd) + '終了' : '（終了未入力）'}` : ''}</div>`).join('') : '<div class="sub" style="padding:8px 0">まだ打刻はありません</div>'}</div>`;
 }
+function bulkRange(which){
+  const now = Date.now(), wk = mondayOf(now);
+  let a, b;
+  if(which === 'week'){ a = addDays(wk, 7); b = addDays(wk, 13); }
+  else { const d = new Date(Date.now() + 32400000); const y = d.getUTCFullYear(), m = d.getUTCMonth() + 1;
+    const ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1; a = `${ny}-${pad2(nm)}-01`; const last = new Date(Date.UTC(ny, nm, 0)).getUTCDate(); b = `${ny}-${pad2(nm)}-${pad2(last)}`; }
+  $('bFrom').value = a; $('bTo').value = b;
+}
+function bulkShiftOpen(){
+  const WD = ['月','火','水','木','金','土','日'];
+  const rows = WD.map((w, i) => `<div class="brow"><b>${w}</b>
+      <select class="dk" id="bk${i}"><option value="">変えない</option><option value="on">出勤</option><option value="off">休み</option></select>
+      <select class="dk" id="bs${i}">${timeOpts('')}</select>
+      <select class="dk" id="be${i}">${timeOpts('')}</select></div>`).join('');
+  const body = `<div class="sub">期間を決めて、曜日ごとに入れると、その期間の日にまとめて入ります。反映済みの日は変わりません。</div>
+    <div class="fld"><div class="fld-row"><input class="dk" type="date" id="bFrom"><span>〜</span><input class="dk" type="date" id="bTo"></div>
+    <div class="fld-row"><button type="button" class="mini" onclick="bulkRange('week')">来週（月〜日）</button><button type="button" class="mini" onclick="bulkRange('month')">来月まるごと</button></div></div>
+    <div class="bhead"><span></span><span>出勤・休み</span><span>出勤時間</span><span>退勤時間</span></div>${rows}`;
+  openModal('まとめて申請', body, 'この内容で申請する', () => {
+    const a = $('bFrom').value, b = $('bTo').value;
+    if(!a || !b) return '期間の開始と終了を入れてください';
+    if(b < a) return '終了日は開始日より後にしてください';
+    const pick = [...Array(7)].map((_, i) => ({ k: $('bk'+i).value, s: $('bs'+i).value, e: $('be'+i).value, i }));
+    if(!pick.some(x => x.k)) return '曜日の入力を1つ以上入れてください';
+    for(const x of pick){ if(x.k === 'on' && (!x.s || !x.e)) return `${WD[x.i]}曜の出勤と退勤を両方入れてください`; if(x.k === 'on' && toMin(x.e) <= toMin(x.s)) return `${WD[x.i]}曜の退勤は出勤より後にしてください`; }
+    let n = 0, locked = 0;
+    for(let d = a; d <= b; d = addDays(d, 1)){
+      const idx = (parseKey(d).getDay() + 6) % 7;
+      const x = pick[idx];
+      if(!x.k) continue;
+      const sh = getShift(st.who, d);
+      if(sh && sh.status === '反映済'){ locked++; continue; }
+      const patch = x.k === 'off' ? {off:true, start:'', end:''} : {off:false, start:x.s, end:x.e};
+      if(writeShift(st.who, d, patch, nameOf(st.who) + '（キャスト・まとめて申請）')) n++;
+    }
+    toast(`${n}日分を申請しました${locked ? `（反映済み ${locked}日は変わりません）` : ''}`, 'ok');
+    renderStaff(); return true;
+  });
+}
 function shiftTabHtml(){
   const sub = st.sub || 'view';
   const tabs = `<div class="stabs" style="margin-top:4px"><button class="stab ${sub==='view'?'on':''}" onclick="st.sub='view';renderStaff()">見る</button><button class="stab ${sub==='req'?'on':''}" onclick="st.sub='req';renderStaff()">申請する</button></div>`;
   const note = sub === 'view' ? '<div class="sub">お店が反映したシフトが、ここで見られます。</div>' : '<div class="sub">日付を押して、出勤・退勤・同伴の希望を入れて申請します。申請すると、お店の管理画面に届きます。</div>';
-  return tabs + `<div class="${sub==='view' ? 'ro' : ''}">${staffCalHtml()}</div>` + note;
+  const bulkBtn = sub === 'req' ? `<button class="btn fill" style="margin:8px 0" onclick="bulkShiftOpen()">まとめて申請する</button>` : '';
+  return tabs + bulkBtn + `<div class="${sub==='view' ? 'ro' : ''}">${staffCalHtml()}</div>` + note;
 }
 function staffCalHtml(){
   const who = st.who, ym = st.month || dayKey(Date.now()).slice(0,7);
@@ -1588,8 +1749,8 @@ function unseedDemo(){
 
 let ad = { view:'home', date: dayKey(Date.now()), q:'', kind:'すべて', status:'すべて', wk: mondayOf(Date.now()) };
 
-function setAdminView(v){ ad.view = v; document.querySelector('.side').classList.remove('more'); renderAdmin(); }
-function toggleMoreMenu(){ document.querySelector('.side').classList.toggle('more'); }
+function setAdminView(v){ ad.view = v; document.getElementById('admin').classList.remove('drawer'); renderAdmin(); }
+function toggleMoreMenu(){ document.getElementById('admin').classList.toggle('drawer'); }
 function renderAdminIfOpen(){ if($('admin').classList.contains('show')) { refreshAdminList(); if(ad.view === 'qrread' && $('qrReadList')) $('qrReadList').innerHTML = qrReadListHtml(); } }
 
 /* ===== イベント登録 ===== */
@@ -1766,7 +1927,31 @@ function homeShell(){
   // 最近の操作
   const logHtml = db.logs.slice(0, 6).map(l => `<div class="who" style="padding:6px 0"><span class="el" style="margin:0;width:44px">${hmOf(l.t)}</span><div style="flex:1">${esc(l.text)}</div></div>`).join('') || '<div class="sub">まだ操作はありません</div>';
 
-  const boardH = boardHtml(today, todayCasts, stText, stCls);
+  // 運営スコア（できていないことを一目で出す）
+  const wkCastCount = [...Array(7)].map((_, i) => addDays(today, i)).reduce((n, d) => n + castsOn(d).length, 0);
+  const lateAfter = db.records.filter(r => r.after && !r.afterEnd && r.outAt !== null).length;
+  const scoreItems = [
+    {n:'来週のシフトが入っている', st: nxCount > 0 ? 'ok' : 'ng', sum: nxCount > 0 ? `${nxCount}件` : '未入力', go:`ad.wk='${nxStart}';setAdminView('shift')`},
+    {n:'キャストの申請を反映', st: (pendWk + pendNx) === 0 ? 'ok' : 'warn', sum: (pendWk + pendNx) ? `申請中 ${pendWk + pendNx}件` : 'すべて反映済み', go:`ad.wk='${wkStart}';setAdminView('shift')`},
+    {n:'出勤の承認（期限内）', st: apLate.length ? 'ng' : apPend.length ? 'warn' : 'ok', sum: apLate.length ? `期限切れ ${apLate.length}件` : apPend.length ? `承認待ち ${apPend.length}件` : 'OK', go:`setAdminView('list')`},
+    {n:'出勤漏れ', st: (isClosed || !notIn.length) ? 'ok' : 'ng', sum: isClosed ? '定休日' : notIn.length ? `未出勤 ${notIn.length}名` : 'OK', go:`setAdminView('list')`},
+    {n:'退勤の打刻忘れ', st: longIn.length ? 'warn' : 'ok', sum: longIn.length ? `${longIn.length}名` : 'OK', go:`setAdminView('list')`},
+    {n:'アフターの終了時刻', st: lateAfter ? 'warn' : 'ok', sum: lateAfter ? `未入力 ${lateAfter}件` : 'OK', go:`setAdminView('list')`},
+    {n:'キャストからの連絡', st: unreadN ? 'warn' : 'ok', sum: unreadN ? `未読 ${unreadN}件` : 'OK', go:`setAdminView('notes')`},
+    {n:'今週の出勤予定', st: wkCastCount > 0 ? 'ok' : 'warn', sum: `${wkCastCount}名分`, go:`ad.wk='${wkStart}';setAdminView('shift')`},
+    {n:'イベントの登録', st: upcoming.length ? 'ok' : 'warn', sum: upcoming.length ? `${upcoming.length}件` : '予定なし', go:`setAdminView('event')`}
+  ];
+  const scoreVal = Math.round(scoreItems.reduce((a, x) => a + (x.st === 'ok' ? 1 : x.st === 'warn' ? 0.5 : 0), 0) / scoreItems.length * 100);
+  const todoN = scoreItems.filter(x => x.st !== 'ok').length;
+  const scoreCol = scoreVal >= 85 ? '#2e7d4f' : scoreVal >= 60 ? '#b07a2a' : '#b64242';
+  const scoreH = `<section class="score">
+    <div class="score-top">
+      <div class="score-ring" style="--c:${scoreCol};--p:${scoreVal}"><b>${scoreVal}</b><small>点</small></div>
+      <div class="score-txt"><div class="score-k">運営スコア</div><div class="score-msg">${todoN ? `できていないこと ${todoN}件` : 'いまは順調です'}</div><div class="score-sub">緑＝OK　黄＝確認　赤＝すぐ対応</div></div>
+    </div>
+    <div class="score-grid">${scoreItems.map(x => `<div class="sc-i ${x.st}"><span class="sc-d"></span><div class="sc-t"><b>${esc(x.n)}</b><small>${esc(x.sum)}</small></div>${x.st === 'ok' ? '' : `<button class="sc-go" onclick="${x.go}">直す</button>`}</div>`).join('')}</div>
+  </section>`;
+  const boardH = scoreH + boardHtml(today, todayCasts, stText, stCls);
   $('ahead').innerHTML = `<div><div style="font-size:11px;letter-spacing:.2em;color:#c9a96e">Members Noble ／ 管理TOP</div><div class="ttl">今日の状況</div></div>`;
   $('abody').innerHTML = `
     ${boardH}
