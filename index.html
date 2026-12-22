@@ -133,6 +133,48 @@ tr:last-child td{border-bottom:none}
 .rs-ok{background:#e4f1ea;color:#2e7d4f}
 .rs-same{background:#eeece6;color:#55525a}
 .rs-ng{background:#f8e3e3;color:#b64242}
+/* スタッフ画面（スマホ）：ホーム・シフト・履歴 */
+.shello{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.stabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--card);padding:4px;border-radius:14px}
+.stab{height:36px;border:none;border-radius:10px;background:transparent;color:var(--mute);font-weight:700;font-size:13px}
+.stab.on{background:var(--gold);color:#0f0f14}
+.hcard{background:linear-gradient(160deg,#23232d,#1a1a22);border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.hcard.today{background:linear-gradient(135deg,#3a3222,#1a1a22);border-color:#5b4b2e}
+.hl{font-size:12px;color:var(--mute);letter-spacing:.08em}
+.hbig{font-size:24px;font-weight:800;color:var(--text)}
+.hbig.ok{color:var(--ok)}
+.hbig.mute{color:var(--mute)}
+.hsub{font-size:13px;color:#c9c5b8;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.clock{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.clock .btn{height:52px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.kl{font-size:12px;color:var(--mute)}
+.kv{font-size:22px;font-weight:800;color:var(--gold)}
+.kv small{font-size:12px;color:var(--mute);margin-left:3px}
+.rrow{font-size:13px;padding:7px 0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rrow:last-child{border-bottom:none}
+.card2{background:var(--card);border-radius:16px;padding:4px 12px}
+.calhead{display:flex;justify-content:space-between;align-items:center}
+.calhead b{font-size:16px}
+.navb{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--gold)}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.wk{font-size:11px;color:var(--mute);text-align:center;padding:2px 0}
+.cal{position:relative;min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px 2px}
+.cal.empty{border:none;background:transparent}
+.cal.today{border-color:var(--gold)}
+.cd{font-size:12px;font-weight:700}
+.ct{font-size:10px;color:var(--gold);line-height:1.15;text-align:center}
+.dot2{position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%}
+.dot2.fix{background:var(--gold)}
+.dot2.req{background:#8e8c97}
+.legend{display:flex;gap:12px;font-size:11px;color:var(--mute);align-items:center}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend .dot2{position:static;display:inline-block}
+.box .seg2{background:#f0ede6}
+.box .seg2 button{color:#6e6b73}
+.box .seg2 button.on{background:#c9a96e;color:#0f0f14}
+.box .dk{background:#fff;color:#1d1c20;border:1px solid #d6d3ca}
 /* 大画面（パソコン・1025px以上）は上の基本設定のまま */
 /* 1280px以上: 管理画面の最大幅を広げる */
 @media (min-width:1280px){#admin{max-width:1280px}}
@@ -305,28 +347,7 @@ function renderStaff(){
         <div class="sub" style="text-align:center">試作用のPIN: ${DEMO_PIN}</div>`;
     }
   }
-  else if(st.shiftOpen){ h += shiftPhoneHtml(); }
-  else {
-    const who = st.who;
-    const rec = openRecordOf(who);
-    const todays = db.records.filter(r => r.staffId === who && dayKey(r.inAt) === dayKey(Date.now())).sort((a,b) => b.inAt - a.inAt);
-    h += `<div><h2>${esc(nameOf(who))} さん</h2><div class="sub">${new Date().toLocaleDateString('ja-JP',{month:'long',day:'numeric',weekday:'short'})}</div></div>
-      <div class="status">
-        <div class="sub">今の状態</div>
-        ${rec
-          ? `<div style="font-size:18px;font-weight:700;color:var(--ok)">出勤中　${fmtT(rec.inAt)} から（${durMin(rec.inAt)}分）</div>${pillOf(rec.kind)}`
-          : `<div style="font-size:18px;font-weight:700;color:var(--mute)">未出勤</div>`}
-      </div>
-      ${rec ? '' : `<div><div class="sub" style="margin-bottom:8px">種類を選んでください</div>
-        <div class="seg">${KINDS.map(k => `<button class="${st.kind===k?'on':''}" onclick="setKind('${k}')">${k}</button>`).join('')}</div></div>`}
-      <div class="mini-list">${todays.length ? '本日の記録' : ''}${todays.map(r => `<div>${fmtT(r.inAt)} 〜 ${r.outAt ? fmtT(r.outAt) : '出勤中'}　${esc(r.kind)}</div>`).join('')}</div>
-      <div style="margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:12px">
-        <button class="btn fill" style="height:72px;font-size:18px" ${rec?'disabled':''} onclick="clockIn()">出勤</button>
-        <button class="btn" style="height:72px;font-size:18px" ${rec?'':'disabled'} onclick="clockOut()">退勤</button>
-      </div>
-      <button class="btn" onclick="openShift()">シフト希望を出す</button>
-      <button class="btn ghostbtn" onclick="logout()">別の人の打刻へ</button>`;
-  }
+  else { h += loggedInHtml(); }
   h += `<div class="foot">店頭の共通QRで開く画面です</div>`;
   $('staff').innerHTML = h;
 }
@@ -430,82 +451,118 @@ function writeShift(staffId, date, patch, by){
   return true;
 }
 
-// ---- スタッフ画面（スマホ）のシフト希望 ----
-function openShift(){ st.shiftOpen = true; st.wk = st.wk || mondayOf(Date.now()); renderStaff(); }
-function closeShift(){ st.shiftOpen = false; renderStaff(); }
-function shiftMove(n){ st.wk = addDays(st.wk, 7*n); renderStaff(); }
-function shiftPhoneHtml(){
-  const who = st.who;
-  const rows = [...Array(7)].map((_,i) => {
-    const date = addDays(st.wk, i);
-    const sh = getShift(who, date);
-    const locked = !!sh && sh.status === '反映済';
-    const dis = locked ? 'disabled' : '';
-    const off = !!sh && sh.off;
-    return `<div class="shday ${locked ? 'lock' : ''}">
-      <div class="shhead"><b style="font-size:16px">${dayLabel(date)}</b>${sh ? statusTag(sh.status) : '<span class="tag">未入力</span>'}</div>
-      <div class="shsum" id="sum${i}">${shiftSumText(off, sh ? sh.start : '', sh ? sh.end : '', sh ? sh.doban : '')}</div>
-      <div class="seg2">
-        <button type="button" id="bw${i}" class="${off ? '' : 'on'}" ${dis} onclick="shiftToggle(${i}, false)">出勤</button>
-        <button type="button" id="bx${i}" class="${off ? 'on' : ''}" ${dis} onclick="shiftToggle(${i}, true)">休み</button>
-      </div>
-      <input type="hidden" id="off${i}" value="${off ? '1' : '0'}">
-      <div class="timerow ${off ? 'hide' : ''}" id="tr${i}">
-        <label class="fl">出勤希望時間<select class="dk" id="s${i}" ${dis} onchange="shiftRefresh(${i})">${timeOpts(sh ? sh.start : '')}</select></label>
-        <label class="fl">退勤希望時間<select class="dk" id="e${i}" ${dis} onchange="shiftRefresh(${i})">${timeOpts(sh ? sh.end : '')}</select></label>
-      </div>
-      <label class="fl">同伴の相手（任意）<input class="dk" id="d${i}" placeholder="任意" value="${esc(sh ? sh.doban : '')}" oninput="shiftRefresh(${i})"></label>
-      ${locked ? '<div class="lockmsg">お店で反映済みです。同伴の相手だけ変更できます。出勤・退勤・休みを変えるときは、お店に伝えてください</div>' : ''}
-    </div>`;
-  }).join('');
-  return `<div><h2>シフト希望</h2><div class="sub">${esc(nameOf(who))} さん</div></div>
-    <div class="shnote">各日の「出勤」か「休み」を選び、希望時間と同伴の相手を入れて、「この週を保存する」を押してください。お店が反映すると、出勤・退勤・休みは変更できなくなります（同伴の相手は変えられます）。</div>
-    <div class="grid2">
-      <button class="btn" onclick="shiftMove(-1)">◀ 前の週</button>
-      <button class="btn" onclick="shiftMove(1)">次の週 ▶</button>
+// ---- スタッフ画面（スマホ）：ホーム・シフト（カレンダー）・履歴 ----
+const fmtShort = hm => { const [h,m] = hm.split(':').map(Number); return h + (m === 30 ? '.5' : ''); };
+const shiftShort = sh => (!sh || sh.off || !sh.start || !sh.end) ? '' : `${fmtShort(sh.start)}-${fmtShort(sh.end)}${sh.doban ? '(同)' : ''}`;
+const addMonth = (ym, n) => { const [y,m] = ym.split('-').map(Number); const d = new Date(y, m-1+n, 1); return d.getFullYear()+'-'+pad2(d.getMonth()+1); };
+function openStaffTab(t){ st.tab = t; renderStaff(); }
+function calMove(n){ st.month = addMonth(st.month || dayKey(Date.now()).slice(0,7), n); renderStaff(); }
+function loggedInHtml(){
+  const tab = st.tab || 'home';
+  const tabs = [['home','ホーム'],['shift','シフト'],['history','履歴']]
+    .map(([k,l]) => `<button class="stab ${tab===k?'on':''}" onclick="openStaffTab('${k}')">${l}</button>`).join('');
+  const body = tab === 'shift' ? shiftTabHtml() : (tab === 'history' ? historyHtml() : homeHtml());
+  return `<div class="shello"><div><div class="sub">こんにちは</div><h2 style="margin:2px 0 0">${esc(nameOf(st.who))} さん</h2></div>
+      <button class="abtn" style="background:transparent;border-color:#3a3a46;color:#a8a6b0" onclick="logout()">切り替え</button></div>
+    <div class="stabs">${tabs}</div>${body}`;
+}
+function homeHtml(){
+  const who = st.who, now = Date.now(), today = dayKey(now);
+  const rec = openRecordOf(who);
+  const sh = getShift(who, today);
+  const todayTxt = !sh ? 'シフト未入力' : sh.off ? '休み' : (sh.start && sh.end ? `${fmtShort(sh.start)}-${fmtShort(sh.end)}` : '時間未入力');
+  const todayDoban = sh && !sh.off && sh.doban ? `同伴：${esc(sh.doban)}` : '';
+  const mk = today.slice(0,7);
+  const mine = db.records.filter(r => r.staffId === who && dayKey(r.inAt).slice(0,7) === mk);
+  const days = new Set(mine.map(r => dayKey(r.inAt))).size;
+  const mins = mine.filter(r => r.outAt !== null).reduce((s,r) => s + durMin(r.inAt, r.outAt), 0);
+  const todays = db.records.filter(r => r.staffId === who && dayKey(r.inAt) === today).sort((a,b) => b.inAt - a.inAt);
+  return `
+    <div class="hcard today">
+      <div class="hl">今日のシフト</div>
+      <div class="hbig">${todayTxt}</div>
+      <div class="hsub">${todayDoban || (sh ? statusTag(sh.status) : 'シフトタブから希望を入れられます')}</div>
     </div>
-    <div class="shweek">${dayLabel(st.wk)} 〜 ${dayLabel(addDays(st.wk,6))}</div>
-    ${rows}
-    <button class="btn fill" onclick="shiftSaveWeek()">この週を保存する</button>
-    <button class="btn ghostbtn" onclick="closeShift()">戻る</button>`;
+    <div class="hcard">
+      <div class="hl">今の状態</div>
+      ${rec ? `<div class="hbig ok">出勤中</div><div class="hsub">${fmtT(rec.inAt)} から（${durMin(rec.inAt)}分）　${pillOf(rec.kind)}</div>`
+            : `<div class="hbig mute">未出勤</div><div class="seg">${KINDS.map(k => `<button class="${st.kind===k?'on':''}" onclick="setKind('${k}')">${k}</button>`).join('')}</div>`}
+      <div class="clock">
+        <button class="btn fill" ${rec ? 'disabled' : ''} onclick="clockIn()">出勤</button>
+        <button class="btn" ${rec ? '' : 'disabled'} onclick="clockOut()">退勤</button>
+      </div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="kl">今月の出勤</div><div class="kv">${days}<small>日</small></div></div>
+      <div class="kpi"><div class="kl">今月の拘束</div><div class="kv">${Math.floor(mins/60)}<small>時間${String(mins%60).padStart(2,'0')}分</small></div></div>
+    </div>
+    <div class="hl">今日の打刻</div>
+    <div class="card2">${todays.length ? todays.map(r => `<div class="rrow">${fmtT(r.inAt)} 〜 ${r.outAt ? fmtT(r.outAt) : '出勤中'}　${pillOf(r.kind)}</div>`).join('') : '<div class="sub" style="padding:8px 0">まだ打刻はありません</div>'}</div>`;
 }
-function shiftSumText(off, s, e, d){
-  const main = off ? '休み' : (s && e ? `${s}〜${e}` : '時間を選んでください');
-  return d ? `${main}　同伴：${d}` : main;
-}
-function shiftRefresh(i){
-  if($('off'+i) === null) return;
-  const off = $('off'+i).value === '1';
-  $('sum'+i).textContent = shiftSumText(off, $('s'+i).value, $('e'+i).value, $('d'+i).value.trim());
-}
-function shiftToggle(i, off){
-  if($('off'+i) === null) return;
-  $('off'+i).value = off ? '1' : '0';
-  $('bw'+i).classList.toggle('on', !off);
-  $('bx'+i).classList.toggle('on', off);
-  $('tr'+i).classList.toggle('hide', off);
-  shiftRefresh(i);
-}
-function shiftSaveWeek(){
-  const by = nameOf(st.who) + '（キャスト）';
-  let n = 0;
-  for(let i = 0; i < 7; i++){
-    const date = addDays(st.wk, i);
-    const sh = getShift(st.who, date);
-    const doban = $('d'+i).value.trim();
-    let patch;
-    if(sh && sh.status === '反映済'){ patch = {doban}; }
-    else if($('off'+i).value === '1'){ patch = {off:true, start:'', end:'', doban}; }
-    else {
-      const s = $('s'+i).value, e = $('e'+i).value;
-      if(!!s !== !!e){ toast(`${dayLabel(date)}：出勤と退勤の両方を入れてください`, 'warn'); return; }
-      if(s && toMin(e) <= toMin(s)){ toast(`${dayLabel(date)}：退勤は出勤より後にしてください`, 'warn'); return; }
-      patch = {off:false, start:s, end:e, doban};
-    }
-    if(writeShift(st.who, date, patch, by)) n++;
+function shiftTabHtml(){
+  const who = st.who, ym = st.month || dayKey(Date.now()).slice(0,7);
+  const [y,m] = ym.split('-').map(Number);
+  const total = new Date(y, m, 0).getDate();
+  const lead = (new Date(y, m-1, 1).getDay() + 6) % 7;
+  const today = dayKey(Date.now());
+  const cells = [];
+  for(let i = 0; i < lead; i++) cells.push('<div class="cal empty"></div>');
+  for(let d = 1; d <= total; d++){
+    const key = `${y}-${pad2(m)}-${pad2(d)}`;
+    const sh = getShift(who, key);
+    const dot = sh ? `<i class="dot2 ${sh.status === '反映済' ? 'fix' : 'req'}"></i>` : '';
+    cells.push(`<button class="cal ${key === today ? 'today' : ''}" onclick="openDay('${key}')"><span class="cd">${d}</span><span class="ct">${shiftShort(sh)}</span>${dot}</button>`);
   }
-  toast(n ? `${n}日分を保存しました` : '変更はありません', n ? 'ok' : '');
-  renderStaff();
+  return `<div class="calhead"><button class="navb" onclick="calMove(-1)">◀</button><b>${y}年${m}月</b><button class="navb" onclick="calMove(1)">▶</button></div>
+    <div class="calgrid">${['月','火','水','木','金','土','日'].map(w => `<div class="wk">${w}</div>`).join('')}${cells.join('')}</div>
+    <div class="legend"><span><i class="dot2 fix"></i>お店が反映済み</span><span><i class="dot2 req"></i>申請中</span></div>
+    <div class="sub">日付を押すと、出勤・退勤・同伴の希望を入れられます。</div>`;
+}
+function openDay(key){
+  const who = st.who;
+  const sh = getShift(who, key);
+  const locked = !!sh && sh.status === '反映済';
+  const off = !!sh && sh.off;
+  const dis = locked ? 'disabled' : '';
+  const body = `<div class="sub">${dayLabel(key)}　${locked ? 'お店で反映済みです。同伴の相手だけ変えられます。' : '出勤か休みを選んで、希望を入れてください。'}</div>
+    <div class="seg2"><button type="button" id="dw" class="${off ? '' : 'on'}" ${dis} onclick="dayToggle(false)">出勤</button><button type="button" id="dx" class="${off ? 'on' : ''}" ${dis} onclick="dayToggle(true)">休み</button></div>
+    <input type="hidden" id="dOff" value="${off ? '1' : '0'}">
+    <div class="fgrid timerow ${off ? 'hide' : ''}" id="dTr">
+      <div><label class="lbl">出勤希望</label><select class="dk" id="dS" ${dis}>${timeOpts(sh && !sh.off ? sh.start : '')}</select></div>
+      <div><label class="lbl">退勤希望</label><select class="dk" id="dE" ${dis}>${timeOpts(sh && !sh.off ? sh.end : '')}</select></div>
+    </div>
+    <div><label class="lbl">同伴の相手（任意）</label><input class="dk" id="dD" placeholder="任意" value="${esc(sh ? sh.doban : '')}"></div>`;
+  openModal(`${dayLabel(key)} の希望`, body, 'この日を保存する', () => {
+    const off = $('dOff').value === '1', s = $('dS').value, e = $('dE').value, d = $('dD').value.trim();
+    let patch;
+    if(locked) patch = {doban:d};
+    else if(off) patch = {off:true, start:'', end:'', doban:d};
+    else {
+      if(!!s !== !!e) return '出勤と退勤の両方を入れてください';
+      if(s && toMin(e) <= toMin(s)) return '退勤は出勤より後の時刻にしてください';
+      patch = {off:false, start:s, end:e, doban:d};
+    }
+    const changed = writeShift(who, key, patch, nameOf(who) + '（キャスト）');
+    toast(changed ? '保存しました' : '変更はありません', changed ? 'ok' : '');
+    renderStaff(); return true;
+  });
+}
+function dayToggle(off){
+  $('dOff').value = off ? '1' : '0';
+  $('dw').classList.toggle('on', !off);
+  $('dx').classList.toggle('on', off);
+  $('dTr').classList.toggle('hide', off);
+}
+function historyHtml(){
+  const who = st.who;
+  const recs = db.records.filter(r => r.staffId === who).sort((a,b) => b.inAt - a.inAt).slice(0, 30);
+  const ch = db.shifts.filter(x => x.staffId === who)
+    .flatMap(x => x.history.map(h => Object.assign({date:x.date}, h)))
+    .sort((a,b) => b.t - a.t).slice(0, 30);
+  return `<div class="hl">打刻の記録</div>
+    <div class="card2">${recs.length ? recs.map(r => `<div class="rrow"><b>${dayLabel(dayKey(r.inAt))}</b>　${fmtT(r.inAt)} 〜 ${r.outAt ? fmtT(r.outAt) : '出勤中'}　${pillOf(r.kind)}</div>`).join('') : '<div class="sub" style="padding:8px 0">まだ記録はありません</div>'}</div>
+    <div class="hl" style="margin-top:8px">シフトの変更履歴</div>
+    <div class="card2">${ch.length ? ch.map(h => `<div class="rrow" style="flex-direction:column;align-items:flex-start;gap:2px"><div class="sub">${stamp(h.t)}　${esc(h.by)}</div><div>${dayLabel(h.date)}：${esc(h.text)}</div></div>`).join('') : '<div class="sub" style="padding:8px 0">まだ変更はありません</div>'}</div>`;
 }
 
 // ---- 管理者画面のシフト管理 ----
