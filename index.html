@@ -850,6 +850,8 @@ function listShell(){
       <select class="sel" onchange="ad.status=this.value;refreshAdminList()">${['すべて','出勤中','退勤済'].map(k => `<option ${ad.status===k?'selected':''}>${k}</option>`).join('')}</select>
     </div>
     <div class="cards" id="stats"></div>
+    <div class="card" id="schedZone"></div>
+    <div class="lbl" style="font-size:13px;font-weight:700;color:#1d1c20">出退勤一覧</div>
     <table class="fit"><thead><tr><th>スタッフ</th><th>種類</th><th>出勤</th><th>退勤</th><th>拘束</th><th>入力元</th><th>状態</th><th>操作</th></tr></thead><tbody id="tbl"></tbody></table>
     <div class="sub">店頭QRの値：${esc(db.shopQR)}（この値をQRコードにして店頭に置きます）</div>`;
   refreshAdminList();
@@ -869,6 +871,19 @@ function refreshAdminList(){
     <div class="stat"><div class="k">同伴中（全体）</div><div class="v">${open.filter(r=>r.kind==='同伴').length}名</div></div>
     <div class="stat"><div class="k">表示中の記録</div><div class="v">${f.length}件</div></div>
     <div class="stat"><div class="k">拘束時間の合計（表示中）</div><div class="v">${fmtMin(totalMin)}</div></div>`;
+  // 出勤予定ゾーン：選んだ日のシフト（反映済み・申請中とも）と、いまの状態
+  const sched = db.shifts.filter(x => x.date === ad.date && !x.off && x.start && x.end).sort((a,b) => toMin(a.start) - toMin(b.start));
+  const nowState = id => {
+    const open = db.records.find(r => r.staffId === id && r.outAt === null);
+    if(open) return '<span style="color:#2e7d4f;font-weight:700">出勤中</span>';
+    if(db.records.some(r => r.staffId === id && dayKey(r.inAt) === ad.date)) return '<span style="color:#6e6b73">退勤済</span>';
+    return '<span style="color:#b5b2ba">未出勤</span>';
+  };
+  $('schedZone').innerHTML = `<div style="font-size:13px;font-weight:700;margin-bottom:8px">出勤予定（${dayLabel(ad.date)}）：${sched.length}名</div>` +
+    (sched.length ? `<table class="shlist fit"><thead><tr><th>キャスト</th><th>出勤予定</th><th>退勤希望</th><th>同伴</th><th>シフト</th><th>いまの状態</th></tr></thead><tbody>${sched.map(x => `<tr>
+      <td style="font-weight:600">${esc(nameOf(x.staffId))}</td><td>${x.start}</td><td>${x.end}</td>
+      <td>${x.doban ? esc(x.doban) : '—'}</td><td>${statusTag(x.status)}</td><td>${nowState(x.staffId)}</td></tr>`).join('')}</tbody></table>`
+      : '<div class="empty" style="padding:14px">この日の出勤予定はありません</div>');
   $('tbl').innerHTML = f.length ? f.map(r => `
     <tr>
       <td style="font-weight:600">${esc(nameOf(r.staffId))}</td>
