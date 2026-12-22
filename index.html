@@ -1153,9 +1153,9 @@ function qrShell(){
 }
 
 /* ===== デモデータ（試すための仮の運用データ。「デモを消す」で元に戻せる） ===== */
-const DEMO_NAMES = ['あいり','みく','ゆうな','のぞみ','ここね','れな','ひなた','まりあ','かのん','さくら','はると','ゆい','あやか','みれい','りお','すず','ももか','さな','ちひろ','えま','るい','なぎさ','ひまり','あかね','ことは','ゆず','みお','かれん','ななせ','しおり','ありす','あんり','ことね','まほ','はな','ゆきの','みなみ','りこ','あずさ','ちさと','ほのか','まゆ','そら','りな','ゆりか','えりな','まき','ひより','みさき','しずく'];
-const DEMO_STAFF = ['デモ・副店長','デモ・ボーイ'];
-const DEMO_COUNT = [8,10,7,8,15,18,0];   // 月〜日のキャスト出勤人数（日は休み）
+const DEMO_NAMES = ['あいり','みく','ゆうな','のぞみ','ここね','れな','ひなた','まりあ','かのん','さくら','はると','ゆい','あやか','みれい','りお','すず','ももか','さな','ちひろ','えま','るい','なぎさ','ひまり','あかね','ことは','ゆず','みお','かれん','ななせ','しおり','ありす','あんり','ことね','まほ','はな','ゆきの','みなみ','りこ','あずさ','ちさと','ほのか','まゆ','そら','りな','ゆりか','えりな','まき','ひより','みさき','しずく'].slice(0, 25);   // 半分の25人
+const DEMO_STAFF = ['デモ・副店長'];
+const DEMO_COUNT = [4,5,3,4,7,9,0];   // 月〜日のキャスト出勤人数（日は休み）
 const DEMO_DOBAN = ['はるか','ゆい','みお','ななせ'];
 function ensureArrays(){ db.events=db.events||[]; db.staff=db.staff||[]; db.shifts=db.shifts||[]; db.records=db.records||[]; db.logs=db.logs||[]; }
 function seedDemo(){
@@ -1178,18 +1178,17 @@ function seedDemo(){
           doban: j % 4 === 0 ? DEMO_DOBAN[(j+d) % DEMO_DOBAN.length] : '',
           status: (w === 0 && d < 4) ? '反映済' : '申請中', history:[], demo:true});
       }
-      if(n > 0) db.shifts.push({id:nid(), staffId:staffs[d % 2].id, date, off:false, start:'19:00', end:'24:00', doban:'', status:'反映済', history:[], demo:true});
+      if(n > 0) db.shifts.push({id:nid(), staffId:staffs[d % staffs.length].id, date, off:false, start:'19:00', end:'24:00', doban:'', status:'反映済', history:[], demo:true});
     }
   }
   // 今日の打刻（出勤中・退勤済み）
   const now = Date.now();
-  casts.slice(0, 10).forEach((c, j) => db.records.push({id:nid(), staffId:c.id, kind: j % 3 === 0 ? '同伴' : '通常',
+  casts.slice(0, 5).forEach((c, j) => db.records.push({id:nid(), staffId:c.id, kind: j % 3 === 0 ? '同伴' : '通常',
     inAt: now - (60 + j*9)*60000, outAt: j < 6 ? null : now - (10 + j)*60000, source: j % 4 === 0 ? '手入力' : 'QR', memo:'', edited:false, demo:true}));
   db.records.push({id:nid(), staffId:staffs[0].id, kind:'通常', inAt: now - 120*60000, outAt:null, source:'QR', memo:'', edited:false, demo:true});
   const td = dayKey(Date.now());
   db.events.push({id:nid(), date:addDays(td,1), title:'ドリンク半額デー', memo:'', t:Date.now(), by:'管理者', demo:true});
   db.events.push({id:nid(), date:addDays(td,3), title:'歓迎会', memo:'店内貸切', endDate:addDays(td,4), t:Date.now(), by:'管理者', demo:true});
-  db.events.push({id:nid(), date:addDays(td,9), title:'クリスマスイベント', memo:'', t:Date.now(), by:'管理者', demo:true});
   log('デモデータを入れました（キャスト50名・スタッフ2名・シフト4週分・打刻）');
   commit();
   ad.wk = base; toast('デモデータを入れました', 'ok');
