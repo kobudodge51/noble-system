@@ -187,6 +187,13 @@ tr:last-child td{border-bottom:none}
 .sideqr{margin-top:auto;padding-top:20px;display:flex;flex-direction:column;align-items:center;gap:6px;color:#a8a6b0;font-size:12px}
 .sideqr img{width:140px;height:140px;background:#fff;padding:6px;border-radius:10px}
 @media (max-width:600px){.sideqr{display:none}}
+.acal{min-height:66px;cursor:pointer;background:#fff;border:1px solid #e2dfd6;color:#1d1c20}
+.acal.empty{border:none;background:transparent;cursor:default}
+.acal.today{border-color:#c9a96e;box-shadow:0 0 0 1px #c9a96e inset}
+.acal:hover{background:#faf6ea}
+.an{font-size:13px;color:#55525a}
+.an b{font-size:19px;color:#8a6a2e;margin-right:2px}
+.sn{font-size:12px;color:#8e8c97}
 /* 大画面（パソコン・1025px以上）は上の基本設定のまま */
 /* 1280px以上: 管理画面の最大幅を広げる */
 @media (min-width:1280px){#admin{max-width:1280px}}
@@ -582,6 +589,33 @@ function historyHtml(){
 }
 
 // ---- 管理者画面のシフト管理 ----
+// シフト管理の上のカレンダー：各日の出勤人数（数字＝キャスト、（）内＝スタッフ）
+function shiftCalMove(n){ ad.smonth = addMonth(ad.smonth || ad.wk.slice(0,7), n); shiftShell(); }
+function pickShiftDay(key){ ad.wk = mondayOf(parseKey(key).getTime()); shiftShell(); }
+function shiftCalHtml(){
+  const ym = ad.smonth || ad.wk.slice(0,7);
+  const [y,m] = ym.split('-').map(Number);
+  const total = new Date(y, m, 0).getDate();
+  const lead = (new Date(y, m-1, 1).getDay() + 6) % 7;
+  const today = dayKey(Date.now());
+  const roleOf = id => (staffById(id) || {}).role;
+  const cells = [];
+  for(let i = 0; i < lead; i++) cells.push('<div class="cal acal empty"></div>');
+  for(let d = 1; d <= total; d++){
+    const key = `${y}-${pad2(m)}-${pad2(d)}`;
+    const work = db.shifts.filter(x => x.date === key && !x.off && x.start && x.end);
+    const casts = work.filter(x => roleOf(x.staffId) === 'キャスト').length;
+    const others = work.length - casts;
+    cells.push(`<button class="cal acal ${key === today ? 'today' : ''}" onclick="pickShiftDay('${key}')">
+      <span class="cd">${d}</span>
+      <span class="an"><b>${casts || '—'}</b>${others ? `<span class="sn">（${others}）</span>` : ''}</span></button>`);
+  }
+  return `<div class="card" style="padding:14px">
+    <div class="calhead"><button class="abtn" onclick="shiftCalMove(-1)">◀</button><b style="font-size:17px">${y}年${m}月</b><button class="abtn" onclick="shiftCalMove(1)">▶</button></div>
+    <div class="calgrid" style="margin-top:10px">${['月','火','水','木','金','土','日'].map(w => `<div class="wk">${w}</div>`).join('')}${cells.join('')}</div>
+    <div class="sub" style="margin-top:8px">数字：キャストの出勤人数　（）内：スタッフの出勤人数　※日付を押すと、その週の表が下に出ます</div>
+  </div>`;
+}
 function shiftWeekMove(n){ ad.wk = addDays(ad.wk, 7*n); shiftShell(); }
 function shiftShell(){
   const days = [...Array(7)].map((_,i) => addDays(ad.wk, i));
@@ -589,7 +623,7 @@ function shiftShell(){
   const pending = db.shifts.filter(x => days.includes(x.date) && x.status === '申請中').length;
   $('ahead').innerHTML = `<div><div style="font-size:11px;letter-spacing:.2em;color:#c9a96e">Members Noble ／ 管理</div><div class="ttl">シフト管理</div></div>
     <div style="display:flex;gap:8px"><button class="abtn" onclick="openImportHistory()">取り込みの履歴</button><button class="abtn dark" onclick="openLineImport()">LINEの文章を読み取る</button></div>`;
-  $('abody').innerHTML = `
+  $('abody').innerHTML = shiftCalHtml() + `
     <div class="toolbar">
       <button class="abtn" onclick="shiftWeekMove(-1)">◀ 前の週</button>
       <span style="font-weight:700">${dayLabel(ad.wk)} 〜 ${dayLabel(days[6])}</span>
