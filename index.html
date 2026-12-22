@@ -535,7 +535,7 @@ function seed(){
 function load(){ try{ const s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; }catch(e){ return null; } }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){} }
 let db = load() || seed();
-if(!db.shopQR) db.shopQR = 'NOBLE-SHOP-01';
+db.shopQR = 'NOBLE-SHOP-01'; // 店頭の共通QRの値は常にこの値（保存データの古い値を使わない）
 if(!db.shifts) db.shifts = [];
 if(!db.imports) db.imports = [];
 if(!db.awards) db.awards = [];
