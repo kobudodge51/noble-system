@@ -752,8 +752,8 @@ function pressKey(k){
 function clockIn(){
   if(openRecordOf(st.who)){ toast('すでに出勤中です', 'warn'); return; }
   const s = staffById(st.who);
-  db.records.push({id:nid(), staffId:st.who, kind:st.kind, inAt:Date.now(), outAt:null, source:'QR', memo:'', edited:false});
-  log(`${s.name}：出勤（${st.kind}・QR）`); commit();
+  db.records.push({id:nid(), staffId:st.who, kind:st.kind, inAt:Date.now(), outAt:null, source:'本人アプリ', memo:'', edited:false, ap:'pending'});
+  log(`${s.name}：出勤（${st.kind}・本人アプリ）`); commit();
   toast(`${s.name}さん、出勤しました（${st.kind}）`, 'ok');
   renderStaff(); renderAdminIfOpen();
 }
@@ -817,7 +817,7 @@ function scanPunch(id){
     showFlash(`${s.name}さん、退勤`, `拘束 ${fmtMin(durMin(open.inAt, open.outAt))} ／ ${hmOf(open.outAt)}`, true);
   } else {
     const kind = deviceKind();
-    db.records.push({id:nid(), staffId:id, kind, inAt:Date.now(), outAt:null, source:'QR', memo:'', edited:false});
+    db.records.push({id:nid(), staffId:id, kind, inAt:Date.now(), outAt:null, source:'QR', memo:'', edited:false, ap:'pending'});
     log(`${s.name}：出勤（${kind}・QR）`); commit();
     showFlash(`${s.name}さん、出勤`, `${kind} ／ ${hmOf(Date.now())}`, true);
   }
@@ -988,7 +988,7 @@ function homeHtml(){
       <div class="kpi"><div class="kl">今月の拘束</div><div class="kv">${Math.floor(mins/60)}<small>時間${String(mins%60).padStart(2,'0')}分</small></div></div>
     </div>
     <div class="hl">今日の打刻</div>
-    <div class="card2">${todays.length ? todays.map(r => `<div class="rrow">${fmtT(r.inAt)} 〜 ${r.outAt ? fmtT(r.outAt) : '出勤中'}　${pillOf(r.kind)}</div>`).join('') : '<div class="sub" style="padding:8px 0">まだ打刻はありません</div>'}</div>`;
+    <div class="card2">${todays.length ? todays.map(r => `<div class="rrow">${fmtT(r.inAt)} 〜 ${r.outAt ? fmtT(r.outAt) : '出勤中'}　${pillOf(r.kind)} ${apTag(r)}</div>`).join('') : '<div class="sub" style="padding:8px 0">まだ打刻はありません</div>'}</div>`;
 }
 function shiftTabHtml(){
   const who = st.who, ym = st.month || dayKey(Date.now()).slice(0,7);
@@ -1536,6 +1536,10 @@ function homeShell(){
   const todo = [];
   if(longIn.length) todo.push(['urgent', '退勤の打刻忘れの可能性', `8時間以上、出勤中のまま：${longIn.slice(0,3).map(r => nameOf(r.staffId)).join('・')}`, `setAdminView('list')`, '出退勤を見る']);
   if(notIn.length && !isClosed) todo.push(['urgent', `未出勤 ${notIn.length}名`, `予定時刻を過ぎても出勤していません：${notIn.slice(0,3).map(x => nameOf(x.staffId)).join('・')}${notIn.length > 3 ? ' ほか' : ''}`, `setAdminView('list')`, '出退勤を見る']);
+  const apPend = db.records.filter(r => apState(r) === 'pending');
+  const apLate = apPend.filter(r => Date.now() > dueOf(r.inAt));
+  if(apLate.length) todo.push(['urgent', `承認の期限切れ ${apLate.length}件`, `出勤日の翌日23:59を過ぎた打刻：${apLate.slice(0,3).map(r => nameOf(r.staffId)).join('・')}`, `setAdminView('list')`, '承認する']);
+  else if(apPend.length) todo.push(['info', `承認待ちの打刻 ${apPend.length}件`, '出勤日の翌日23:59までに承認してください', `setAdminView('list')`, '承認する']);
   if(!nxCount) todo.push(['urgent', '来週のシフトが未入力', `${dayLabel(nxStart)}〜の週に、まだ出勤が入っていません`, `ad.wk='${nxStart}';setAdminView('shift')`, 'シフトを入れる']);
   if(pendWk) todo.push(['info', `今週の申請中シフト ${pendWk}件`, '店側で反映すると、キャストに確定します', `ad.wk='${wkStart}';setAdminView('shift')`, '反映する']);
   if(pendNx) todo.push(['info', `来週の申請中シフト ${pendNx}件`, `${dayLabel(nxStart)}〜の週の申請です`, `ad.wk='${nxStart}';setAdminView('shift')`, '確認する']);
@@ -1642,6 +1646,7 @@ function listShell(){
     <div class="cards" id="stats"></div>
     <div class="card" id="schedZone"></div>
     <div class="lbl" style="font-size:13px;font-weight:700;color:#1d1c20">出退勤一覧</div>
+    <div style="margin:8px 0"><button class="abtn dark" onclick="approveAllShown()">表示中の承認待ちを全部承認</button></div>
     <table class="fit"><thead><tr><th>スタッフ</th><th>種類</th><th>出勤</th><th>退勤</th><th>拘束</th><th>入力元</th><th>状態</th><th>操作</th></tr></thead><tbody id="tbl"></tbody></table>
     <div class="sub">店頭QRの値：${esc(db.shopQR)}（この値をQRコードにして店頭に置きます）</div>`;
   refreshAdminList();
@@ -1660,6 +1665,7 @@ function refreshAdminList(){
     <div class="stat"><div class="k">出勤中（全体）</div><div class="v">${open.length}名</div></div>
     <div class="stat"><div class="k">同伴中（全体）</div><div class="v">${open.filter(r=>r.kind==='同伴').length}名</div></div>
     <div class="stat"><div class="k">表示中の記録</div><div class="v">${f.length}件</div></div>
+    <div class="stat"><div class="k">承認待ち（全体）</div><div class="v">${db.records.filter(r => apState(r) === 'pending').length}件</div></div>
     <div class="stat"><div class="k">拘束時間の合計（表示中）</div><div class="v">${fmtMin(totalMin)}</div></div>`;
   // 出勤予定ゾーン：選んだ日のシフト（反映済み・申請中とも）と、いまの状態
   const sched = db.shifts.filter(x => x.date === ad.date && !x.off && x.start && x.end).sort((a,b) => toMin(a.start) - toMin(b.start));
@@ -1682,9 +1688,26 @@ function refreshAdminList(){
       <td>${fmtT(r.outAt)}</td>
       <td>${r.outAt ? fmtMin(durMin(r.inAt, r.outAt)) : `<span style="color:#2e7d4f">${fmtMin(durMin(r.inAt))}〜</span>`}</td>
       <td><span class="tag ${r.source==='QR'?'src-qr':'man'}">${esc(r.source)}</span>${r.edited?' <span class="tag">修正あり</span>':''}</td>
-      <td style="color:${r.outAt?'#6e6b73':'#2e7d4f'}">${r.outAt?'退勤済':'出勤中'}</td>
-      <td><button class="mini" onclick="openRecord(${r.id})">編集</button>${r.outAt?'':`<button class="mini" onclick="checkoutNow(${r.id})">退勤</button>`}<button class="mini red" onclick="askDelete(${r.id})">削除</button></td>
+      <td style="color:${r.outAt?'#6e6b73':'#2e7d4f'}">${r.outAt?'退勤済':'出勤中'} ${apTag(r)}</td>
+      <td>${apState(r)==='pending'?`<button class="mini" onclick="approveRec(${r.id})">承認</button>`:''}<button class="mini" onclick="openRecord(${r.id})">編集</button>${r.outAt?'':`<button class="mini" onclick="checkoutNow(${r.id})">退勤</button>`}<button class="mini red" onclick="askDelete(${r.id})">削除</button></td>
     </tr>`).join('') : `<tr><td colspan="8" class="empty">該当する記録はありません</td></tr>`;
+}
+/* 承認：本人の打刻は管理者の承認待ちになり、出勤日の翌日23:59までに承認する */
+function dueOf(t){ const d = new Date(t + 32400000); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1, 23, 59, 59) - 32400000; }
+function apState(r){ return r.ap || 'approved'; }
+function apTag(r){ return apState(r) === 'pending' ? `<span class="tag" style="background:#fff3d6;color:#7a5f25">承認待ち</span>` : ''; }
+function approveRec(id){
+  const r = db.records.find(x => x.id === id); if(!r) return;
+  r.ap = 'approved'; r.apBy = '管理者'; r.apAt = Date.now();
+  log(`承認：${nameOf(r.staffId)}（出勤 ${fmtT(r.inAt)}）`); commit();
+  toast('承認しました', 'ok'); refreshAdminList();
+}
+function approveAllShown(){
+  const ids = db.records.filter(r => apState(r) === 'pending' && (dayKey(r.inAt) === ad.date || r.outAt === null)).map(r => r.id);
+  if(!ids.length){ toast('承認待ちはありません', 'warn'); return; }
+  ids.forEach(id => { const r = db.records.find(x => x.id === id); r.ap = 'approved'; r.apBy = '管理者'; r.apAt = Date.now(); });
+  log(`まとめて承認：${ids.length}件`); commit();
+  toast(`${ids.length}件を承認しました`, 'ok'); refreshAdminList();
 }
 function checkoutNow(id){
   const r = db.records.find(x => x.id === id);
@@ -1721,10 +1744,10 @@ function saveRecord(id){
   }
   if(id){
     const r = db.records.find(x => x.id === id);
-    Object.assign(r, {staffId, kind, inAt, outAt, memo, edited:true});
+    Object.assign(r, {staffId, kind, inAt, outAt, memo, edited:true, ap:'approved', apBy:'管理者', apAt:Date.now()});
     log(`修正：${nameOf(staffId)}（${kind}）`);
   } else {
-    db.records.push({id:nid(), staffId, kind, inAt, outAt, source:'手入力', memo, edited:false});
+    db.records.push({id:nid(), staffId, kind, inAt, outAt, source:'手入力', memo, edited:false, ap:'approved', apBy:'管理者', apAt:Date.now()});
     log(`手入力で追加：${nameOf(staffId)}（${kind}）`);
   }
   commit(); closeModal(); refreshAdminList();
