@@ -628,6 +628,32 @@ input[type=date]{min-height:44px;font-size:16px;padding:8px 12px;cursor:pointer;
 .fld{display:grid;gap:8px;margin-top:8px}
 .fld-row{display:flex;gap:8px;align-items:center}
 .fld-row input{flex:1;min-width:0}
+.ni{display:inline-flex;width:20px;height:20px;flex:none;align-items:center;justify-content:center}
+.ni svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav button{display:flex;align-items:center;gap:10px}
+.nav button .ni{width:22px;height:22px}
+.nav button .ni svg{width:22px;height:22px}
+@media (max-width:700px){
+  #admin{padding-bottom:128px}
+  .side{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:120;max-width:560px;margin:0 auto;border-radius:24px;background:rgba(20,20,24,.97);padding:8px;display:block;box-shadow:0 12px 34px rgba(0,0,0,.4)}
+  .nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0;width:100%}
+  .nav button{display:none;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:62px;padding:0;border:none;border-radius:16px;background:transparent;color:#8a8790;font-size:12px;font-weight:700;line-height:1;text-align:center;white-space:nowrap}
+  .nav button.mainb{display:flex}
+  .nav button .ni,.nav button .ni svg{width:24px;height:24px}
+  .nav button.on{background:#2a2730;color:#f5d28a}
+  .nav button.mbtn{display:flex}
+  .side.more .nav{position:fixed;left:10px;right:10px;bottom:calc(92px + env(safe-area-inset-bottom));grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:#141418;border-radius:20px;padding:12px;max-height:60vh;overflow-y:auto;box-shadow:0 -10px 30px rgba(0,0,0,.35)}
+  .side.more .nav button{display:flex;flex-direction:row;justify-content:flex-start;gap:10px;height:50px;padding:0 14px;border-radius:14px;background:#23222a;color:#f0ebdf;font-size:15px;font-weight:800;white-space:normal}
+  .side.more .nav button .ni,.side.more .nav button .ni svg{width:22px;height:22px}
+  .side.more .nav button.mbtn{display:none}
+}
+@media (max-width:700px){
+  .nav button.mbtn{grid-column:auto;background:transparent;color:#8a8790;border-radius:16px}
+  .nav button.mainb{font-size:11px;min-width:0;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}
+  .nav button.mainb.on{background:#2a2730;color:#f5d28a}
+  .side.more .nav button.mbtn{display:none}
+}
+.qa button{display:flex;align-items:center;justify-content:center;gap:8px}
 </style>
 </head>
 <body>
@@ -648,18 +674,19 @@ input[type=date]{min-height:44px;font-size:16px;padding:8px 12px;cursor:pointer;
   <aside class="side">
     <div class="logo"><div class="m">members</div><div class="n">Noble</div><div class="p">PRIVATE LOUNGE</div></div>
     <nav class="nav">
-      <button class="switch" onclick="showView('staff')">スタッフ画面（スマホ）へ</button>
-      <button class="mainb" data-v="home" onclick="setAdminView('home')">TOP</button>
-      <button class="mainb" data-v="list" onclick="setAdminView('list')">出退勤一覧</button>
-      <button data-v="qrread" onclick="setAdminView('qrread')">出勤QR読み込み</button>
-      <button class="mainb" data-v="shift" onclick="setAdminView('shift')">シフト管理</button>
-      <button class="mainb" data-v="event" onclick="setAdminView('event')">イベント登録</button>
-      <button data-v="staff" onclick="setAdminView('staff')">スタッフ管理</button>
-      <button data-v="castqr" onclick="setAdminView('castqr')">キャストQR</button>
-      <button data-v="notes" onclick="setAdminView('notes')">お店への連絡</button>
-      <button data-v="logs" onclick="setAdminView('logs')">操作履歴</button>
-      <button data-v="iconset" onclick="setAdminView('iconset')">アイコン表示</button>
-      <button class="out" onclick="adminLogout()">ログアウト</button>
+      <button class="switch" onclick="showView('staff')"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9.5a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V10"/></svg></span>スタッフ画面（スマホ）へ</button>
+      <button class="mainb" data-v="home" onclick="setAdminView('home')"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9.5a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V10"/></svg></span>TOP</button>
+      <button class="mainb" data-v="list" onclick="setAdminView('list')"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></span>出退勤一覧</button>
+      <button data-v="qrread" onclick="setAdminView('qrread')"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8 12h8"/></svg></span>出勤QR読み込み</button>
+      <button class="mainb" data-v="shift" onclick="setAdminView('shift')"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="16" rx="4"/><path d="M3.5 9.5h17M8 2.8v3.4M16 2.8v3.4"/></svg></span>シフト管理</button>
+      <button class="mainb" data-v="event" onclick="setAdminView('event')"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.9 6.7 19.6l1-5.8-4.2-4.1 5.9-.9z"/></svg></span>イベント登録</button>
+      <button class="mainb mbtn" onclick="toggleMoreMenu()"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg></span>その他</button>
+      <button data-v="staff" onclick="setAdminView('staff')"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.3-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.7c1.6.8 2.6 2.6 3 5.3"/></svg></span>スタッフ管理</button>
+      <button data-v="castqr" onclick="setAdminView('castqr')"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M14 14h3v3M17 20h3M20 14v2"/></svg></span>キャストQR</button>
+      <button data-v="notes" onclick="setAdminView('notes')"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V16H6.5A2.5 2.5 0 0 1 4 13.5z"/></svg></span>お店への連絡</button>
+      <button data-v="logs" onclick="setAdminView('logs')"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6M3.5 4.5V9h4.5"/><path d="M12 8v4.5l3 2"/></svg></span>操作履歴</button>
+      <button data-v="iconset" onclick="setAdminView('iconset')"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-4.5 3.5 3 2.5-2 5 4"/></svg></span>アイコン表示</button>
+      <button class="out" onclick="adminLogout()"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4.5h4a1.5 1.5 0 0 1 1.5 1.5v12A1.5 1.5 0 0 1 18 19.5h-4"/><path d="M10 8l-4 4 4 4M6 12h10"/></svg></span>ログアウト</button>
     </nav>
   </aside>
   <section class="main">
@@ -1744,7 +1771,7 @@ function homeShell(){
   $('abody').innerHTML = `
     ${boardH}
     <div class="qa" style="margin-bottom:14px">
-      <button class="main" onclick="openRecord(null)">＋ 手入力で打刻</button>
+      <button class="main" onclick="openRecord(null)"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>手入力で打刻</button>
       <button onclick="setAdminView('shift')">シフト管理</button>
       <button onclick="setAdminView('event')">★ イベント登録</button>
       <button onclick="setAdminView('list')">出退勤一覧</button>
