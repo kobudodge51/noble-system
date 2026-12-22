@@ -446,6 +446,12 @@ thead .mx-name{z-index:3;background:#faf9f6}
 @media (max-width:1024px){.span5,.span6,.span7{grid-column:span 12}.qa{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:700px){.hero{grid-template-columns:1fr;padding:18px}.hero .date{font-size:22px}.hn .v{font-size:26px}.hbars,.wbars{height:150px;gap:5px}.qa{grid-template-columns:repeat(2,1fr)}}
 
+/* アイコン */
+.sico{width:28px;height:28px;border-radius:50%;overflow:hidden;display:inline-grid;place-items:center;flex-shrink:0;background:linear-gradient(135deg,#2a2233,#c9a96e);color:#fff;font-weight:800;font-size:13px;vertical-align:middle}
+.sico img,.av img{width:100%;height:100%;object-fit:cover;display:block}
+.mx-ico{width:22px;height:22px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px}
+.chk{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #f0ede6;font-size:14px;cursor:pointer}
+.chk input{width:20px;height:20px}
 /* 日付の入力欄を触りやすく */
 input[type=date]{min-height:44px;font-size:16px;padding:8px 12px;cursor:pointer;min-width:190px}
 .ev-form input[type=date]{width:100%;max-width:320px}
@@ -471,6 +477,7 @@ input[type=date]{min-height:44px;font-size:16px;padding:8px 12px;cursor:pointer;
       <button data-v="event" onclick="setAdminView('event')">イベント登録</button>
       <button data-v="staff" onclick="setAdminView('staff')">スタッフ管理</button>
       <button data-v="logs" onclick="setAdminView('logs')">操作履歴</button>
+      <button data-v="iconset" onclick="setAdminView('iconset')">アイコン表示</button>
       <button data-v="qr" onclick="setAdminView('qr')">QR</button>
     </nav>
     <div class="sideqr"><img data-qr="140" alt="店頭の共通QR"><div>出勤QR（店頭用）</div></div>
@@ -533,6 +540,7 @@ if(!db.shifts) db.shifts = [];
 if(!db.imports) db.imports = [];
 if(!db.awards) db.awards = [];
 if(!db.events) db.events = [];
+if(!db.iconPlaces) db.iconPlaces = {gate:true, home:true, shift:true, list:true};
 
 const $ = id => document.getElementById(id);
 function tickClock(){
@@ -580,7 +588,7 @@ function renderStaff(){
     if(!st.who){
       const list = db.staff.filter(s => s.active);
       h += `<div><h2>お名前を選んでください</h2><div class="sub">ご自分の名前をタップしてください</div></div>
-        <div class="grid2">` + list.map(s => `<button class="person" onclick="pickWho(${s.id})"><span class="av">${esc(s.name.slice(0,1))}</span>${esc(s.name)}</button>`).join('') + `</div>
+        <div class="grid2">` + list.map(s => `<button class="person" onclick="pickWho(${s.id})"><span class="av">${iconInner(s,'gate')}</span>${esc(s.name)}</button>`).join('') + `</div>
         <button class="btn ghostbtn" onclick="closeGate()">QRの画面に戻る</button>`;
     } else {
       h += `<div><h2>${esc(nameOf(st.who))} さん</h2><div class="sub">PIN（4桁）を入力してください</div></div>
@@ -886,7 +894,7 @@ function shiftShell(){
   $('ahead').innerHTML = `<div><div style="font-size:11px;letter-spacing:.2em;color:#c9a96e">Members Noble ／ 管理</div><div class="ttl">シフト管理</div></div>
     <div style="display:flex;gap:8px"><button class="abtn" onclick="openImportHistory()">取り込みの履歴</button><button class="abtn dark" onclick="openLineImport()">LINEの文章を読み取る</button></div>`;
   const head = days.map((d,i) => `<th class="mx-h ${i===5?'sat':''} ${i===6?'sun':''}"><div>${W[i]}</div><div class="mx-d">${+d.slice(8)}</div></th>`).join('');
-  const rows = casts.map(s => `<tr><th class="mx-name">${esc(s.name)}</th>${days.map(d => {
+  const rows = casts.map(s => `<tr><th class="mx-name">${icoTag(s,'shift')}${esc(s.name)}</th>${days.map(d => {
     const sh = getShift(s.id, d);
     const txt = sh && !sh.off ? shiftShort(sh) : '';
     const pend = sh && sh.status === '申請中';
@@ -1314,7 +1322,7 @@ function homeShell(){
   const COLORS = ['#2a2233,#c9a96e', '#3a2c1c,#f5d28a', '#1d1c20,#8fb3e0', '#2b1d24,#e8a0a0'];
   const inHtml = inNow.slice(0, 8).map((r, i) => {
     const mins = Math.max(0, Math.floor((Date.now() - r.inAt) / 60000));
-    return `<div class="who"><span class="av" style="background:linear-gradient(135deg,${COLORS[i % 4]})">${esc(nameOf(r.staffId).slice(0,1))}</span><div><b>${esc(nameOf(r.staffId))}</b> <span class="mx-e">${esc(r.kind)}</span></div><div class="el">${Math.floor(mins / 60)}時間${mins % 60}分 経過</div></div>`;
+    return `<div class="who"><span class="av" style="background:linear-gradient(135deg,${COLORS[i % 4]})">${iconInner(staffById(r.staffId),'home')}</span><div><b>${esc(nameOf(r.staffId))}</b> <span class="mx-e">${esc(r.kind)}</span></div><div class="el">${Math.floor(mins / 60)}時間${mins % 60}分 経過</div></div>`;
   }).join('') + (inNow.length > 8 ? `<div class="sub" style="margin-top:6px">ほか${inNow.length - 8}名</div>` : '') || '<div class="sub">今出勤中の人はいません</div>';
 
   // イベント
@@ -1372,6 +1380,7 @@ function renderAdmin(){
   else if(ad.view === 'staff') staffShell();
   else if(ad.view === 'shift') shiftShell();
   else if(ad.view === 'qr') qrShell();
+  else if(ad.view === 'iconset') iconSetShell();
   else logShell();
   paintQR();
 }
@@ -1424,7 +1433,7 @@ function refreshAdminList(){
       : '<div class="empty" style="padding:14px">この日の出勤予定はありません</div>');
   $('tbl').innerHTML = f.length ? f.map(r => `
     <tr>
-      <td style="font-weight:600">${esc(nameOf(r.staffId))}</td>
+      <td style="font-weight:600">${icoTag(staffById(r.staffId),'list')}${esc(nameOf(r.staffId))}</td>
       <td>${pillOf(r.kind)}</td>
       <td>${fmtT(r.inAt)}</td>
       <td>${fmtT(r.outAt)}</td>
@@ -1489,6 +1498,62 @@ function askDelete(id){
     }, true);
 }
 
+/* ===== アイコン ===== */
+const ICON_PLACES = [['gate','スタッフ画面（名前を選ぶボタン）'], ['home','管理TOP（今出勤中）'], ['shift','シフト管理（名前の列）'], ['list','出退勤一覧（名前の列）']];
+const iconOn = place => !!(db.iconPlaces || {})[place];
+// 表示場所が有効なら画像、無効なら名前の1文字。place が null なら常に画像（スタッフ管理）
+const iconInner = (s, place) => {
+  if(!s) return '?';
+  if(s.icon && (place === null || iconOn(place))) return `<img src="${s.icon}" alt="">`;
+  return esc(s.name.slice(0,1));
+};
+const icoTag = (s, place) => (s && s.icon && iconOn(place)) ? `<img class="mx-ico" src="${s.icon}" alt="">` : '';
+let iconPending = null;
+function openIcon(id){
+  const s = staffById(id); if(!s) return;
+  iconPending = null;
+  openModal(`${s.name} のアイコン`, `<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+      <span class="sico" id="icoPrev" style="width:96px;height:96px;font-size:36px">${iconInner(s,null)}</span>
+      <div style="display:grid;gap:8px"><input type="file" accept="image/*" id="icoFile" onchange="pickIconFile(this)">
+      <div class="sub">四角く切り抜いて、128pxに縮めて保存します。</div></div></div>`, '保存する', () => {
+    if(!iconPending) return '画像を選んでください';
+    s.icon = iconPending; iconPending = null;
+    log(`アイコン登録：${s.name}`); commit(); staffShell(); return true;
+  });
+}
+function pickIconFile(input){
+  const f = input.files && input.files[0]; if(!f) return;
+  if(!/^image\//.test(f.type)){ toast('画像ファイルを選んでください', 'warn'); return; }
+  const url = URL.createObjectURL(f);
+  const img = new Image();
+  img.onload = () => {
+    const S = 128, c = document.createElement('canvas'); c.width = c.height = S;
+    const m = Math.min(img.width, img.height), sx = (img.width - m) / 2, sy = (img.height - m) / 2;
+    c.getContext('2d').drawImage(img, sx, sy, m, m, 0, 0, S, S);
+    iconPending = c.toDataURL('image/jpeg', 0.85);
+    const p = $('icoPrev'); if(p) p.innerHTML = `<img src="${iconPending}" alt="">`;
+    URL.revokeObjectURL(url);
+  };
+  img.onerror = () => toast('画像を読み込めませんでした', 'warn');
+  img.src = url;
+}
+function clearIcon(id){
+  const s = staffById(id); if(!s) return;
+  s.icon = null; log(`アイコン削除：${s.name}`); commit(); staffShell();
+}
+function iconSetShell(){
+  $('ahead').innerHTML = `<div><div style="font-size:11px;letter-spacing:.2em;color:#c9a96e">Members Noble ／ 管理</div><div class="ttl">アイコン表示設定</div></div>`;
+  $('abody').innerHTML = `<div class="card" style="max-width:640px">
+    <div class="hd">アイコンを表示する場所</div>
+    ${ICON_PLACES.map(([k,l]) => `<label class="chk"><input type="checkbox" ${iconOn(k) ? 'checked' : ''} onchange="setIconPlace('${k}',this.checked)"><span>${l}</span></label>`).join('')}
+    <div class="sub" style="margin-top:12px">アイコンの画像は、スタッフ管理の「画像を登録」で入れます。ここでは、どの画面に出すかを選びます。オフの場所では、名前の1文字が出ます。</div>
+  </div>`;
+}
+function setIconPlace(k, on){
+  db.iconPlaces = db.iconPlaces || {};
+  db.iconPlaces[k] = on;
+  log(`アイコン表示：${ICON_PLACES.find(p => p[0] === k)[1]} を${on ? '表示' : '非表示'}`); commit();
+}
 function staffShell(){
   $('ahead').innerHTML = `<div><div style="font-size:11px;letter-spacing:.2em;color:#c9a96e">Members Noble ／ 管理</div><div class="ttl">スタッフ管理</div></div>`;
   $('abody').innerHTML = `
@@ -1501,10 +1566,11 @@ function staffShell(){
       </div>
     </div>
     <div class="toolbar" style="margin-bottom:12px"><button class="abtn dark" onclick="seedDemo()">デモデータを入れる</button><button class="abtn danger" onclick="unseedDemo()">デモを消す</button><span class="sub">試すための仮のデータです（キャスト50名など）。「デモを消す」で元に戻せます。</span></div>
-    <table><thead><tr><th>名前</th><th>役割</th><th>PIN</th><th>在籍</th><th>バー・称号</th><th>操作</th></tr></thead><tbody id="stbl"></tbody></table>`;
+    <table><thead><tr><th>名前</th><th>アイコン</th><th>役割</th><th>PIN</th><th>在籍</th><th>バー・称号</th><th>操作</th></tr></thead><tbody id="stbl"></tbody></table>`;
   $('stbl').innerHTML = db.staff.map(s => `
     <tr>
       <td style="font-weight:600">${esc(s.name)}</td>
+      <td><span class="sico" style="width:40px;height:40px;font-size:16px">${iconInner(s,null)}</span> <button class="mini" onclick="openIcon(${s.id})">画像を登録</button>${s.icon ? ` <button class="mini" onclick="clearIcon(${s.id})">削除</button>` : ''}</td>
       <td><select class="sel" onchange="setRole(${s.id},this.value)"><option ${s.role==='キャスト'?'selected':''}>キャスト</option><option ${s.role==='スタッフ'?'selected':''}>スタッフ</option></select></td>
       <td>••••<button class="mini" onclick="resetPin(${s.id})">PIN再設定</button></td>
       <td><span class="pill ${s.active?'p-normal':''}" style="${s.active?'':'background:#eee;color:#777'}">${s.active?'在籍':'休止'}</span></td>
