@@ -105,6 +105,10 @@ tr:last-child td{border-bottom:none}
 .camwrap{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:70;padding:20px}
 .camwrap.show{display:flex}
 #cam{width:min(90vw,360px);border-radius:14px;background:#000}
+.dk{height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:0 10px;width:100%;font-size:16px}
+.dk:disabled{opacity:.5}
+.shcell{cursor:pointer;min-width:120px;vertical-align:top}
+.shcell:hover{background:#faf6ea}
 /* 大画面（パソコン・1025px以上）は上の基本設定のまま */
 /* 1280px以上: 管理画面の最大幅を広げる */
 @media (min-width:1280px){#admin{max-width:1280px}}
@@ -166,6 +170,7 @@ tr:last-child td{border-bottom:none}
     <div class="logo"><div class="m">members</div><div class="n">Noble</div><div class="p">PRIVATE LOUNGE</div></div>
     <nav class="nav">
       <button data-v="list" onclick="setAdminView('list')">出退勤一覧</button>
+      <button data-v="shift" onclick="setAdminView('shift')">シフト管理</button>
       <button data-v="staff" onclick="setAdminView('staff')">スタッフ管理</button>
       <button data-v="logs" onclick="setAdminView('logs')">操作履歴</button>
     </nav>
@@ -224,6 +229,7 @@ function load(){ try{ const s = localStorage.getItem(KEY); return s ? JSON.parse
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){} }
 let db = load() || seed();
 if(!db.shopQR) db.shopQR = 'NOBLE-SHOP-01';
+if(!db.shifts) db.shifts = [];
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -274,6 +280,7 @@ function renderStaff(){
         <div class="sub" style="text-align:center">試作用のPIN: ${DEMO_PIN}</div>`;
     }
   }
+  else if(st.shiftOpen){ h += shiftPhoneHtml(); }
   else {
     const who = st.who;
     const rec = openRecordOf(who);
@@ -292,6 +299,7 @@ function renderStaff(){
         <button class="btn fill" style="height:72px;font-size:18px" ${rec?'disabled':''} onclick="clockIn()">出勤</button>
         <button class="btn" style="height:72px;font-size:18px" ${rec?'':'disabled'} onclick="clockOut()">退勤</button>
       </div>
+      <button class="btn" onclick="openShift()">シフト希望を出す</button>
       <button class="btn ghostbtn" onclick="logout()">別の人の打刻へ</button>`;
   }
   h += `<div class="foot">店頭の共通QRで開く画面です</div>`;
@@ -363,7 +371,195 @@ function stopCam(){
   $('camWrap').classList.remove('show');
 }
 
-let ad = { view:'list', date: dayKey(Date.now()), q:'', kind:'すべて', status:'すべて' };
+/* ===== シフト（キャストの希望・お店の反映・変更履歴） ===== */
+const DOW = ['日','月','火','水','木','金','土'];
+const pad2 = n => String(n).padStart(2,'0');
+const parseKey = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const addDays = (s, n) => { const d = parseKey(s); d.setDate(d.getDate()+n); return dayKey(d.getTime()); };
+const mondayOf = ms => { const d = new Date(ms); d.setHours(0,0,0,0); d.setDate(d.getDate() - ((d.getDay()+6)%7)); return dayKey(d.getTime()); };
+const dayLabel = s => { const d = parseKey(s); return `${d.getMonth()+1}/${d.getDate()}（${DOW[d.getDay()]}）`; };
+const toMin = hm => { const [h,m] = hm.split(':').map(Number); return h*60+m; };
+const stamp = t => new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+const timeOpts = sel => { let o = '<option value="">—</option>'; for(let m=17*60; m<=26*60; m+=30){ const v = pad2(Math.floor(m/60))+':'+pad2(m%60); o += `<option value="${v}" ${v===sel?'selected':''}>${v}</option>`; } return o; };
+const getShift = (staffId, date) => db.shifts.find(x => x.staffId === staffId && x.date === date);
+const shiftCore = sh => !sh ? '—' : sh.off ? '休み' : (sh.start && sh.end ? `${sh.start}〜${sh.end}` : '—');
+const shiftDesc = sh => !sh ? '（未入力）' : `${shiftCore(sh)}${sh.doban ? ' 同伴：'+sh.doban : ''} ［${sh.status}］`;
+const statusTag = s => s === '反映済' ? '<span class="tag qr">反映済</span>' : '<span class="tag" style="background:#fbeed9;color:#8a5a12">申請中</span>';
+
+// 変更は必ず履歴に残す（誰が・いつ・何から何へ）
+function writeShift(staffId, date, patch, by){
+  let sh = getShift(staffId, date);
+  const before = shiftDesc(sh);
+  const next = Object.assign({off:false,start:'',end:'',doban:'',status:'申請中'},
+    sh ? {off:sh.off, start:sh.start, end:sh.end, doban:sh.doban, status:sh.status} : {}, patch);
+  if(next.off){ next.start = ''; next.end = ''; }
+  if(!sh && !next.off && !next.start && !next.doban) return false;
+  const after = shiftDesc(next);
+  if(before === after) return false;
+  const t = Date.now();
+  if(!sh){ sh = {id:nid(), staffId, date, history:[]}; db.shifts.push(sh); }
+  Object.assign(sh, next, {updatedAt:t, updatedBy:by});
+  sh.history.push({t, by, text:`${before} → ${after}`});
+  log(`シフト変更：${nameOf(staffId)}（${dayLabel(date)}・${by}）`);
+  commit();
+  return true;
+}
+
+// ---- スタッフ画面（スマホ）のシフト希望 ----
+function openShift(){ st.shiftOpen = true; st.wk = st.wk || mondayOf(Date.now()); renderStaff(); }
+function closeShift(){ st.shiftOpen = false; renderStaff(); }
+function shiftMove(n){ st.wk = addDays(st.wk, 7*n); renderStaff(); }
+function shiftPhoneHtml(){
+  const who = st.who;
+  const rows = [...Array(7)].map((_,i) => {
+    const date = addDays(st.wk, i);
+    const sh = getShift(who, date);
+    const locked = !!sh && sh.status === '反映済';
+    const dis = locked ? 'disabled' : '';
+    return `<div class="status" style="gap:8px">
+      <div style="display:flex;justify-content:space-between;align-items:center"><b>${dayLabel(date)}</b>${sh ? statusTag(sh.status) : ''}</div>
+      <label style="font-size:14px;display:flex;align-items:center;gap:8px"><input type="checkbox" id="off${i}" ${sh&&sh.off?'checked':''} ${dis}> 休み</label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <select class="dk" id="s${i}" ${dis}>${timeOpts(sh?sh.start:'')}</select>
+        <select class="dk" id="e${i}" ${dis}>${timeOpts(sh?sh.end:'')}</select>
+      </div>
+      <input class="dk" id="d${i}" placeholder="同伴の相手（任意）" value="${esc(sh?sh.doban:'')}">
+      ${locked ? '<div class="sub">お店で反映済みです。同伴の相手だけ変更できます。出勤・退勤・休みを変えるときは、お店に伝えてください</div>' : ''}
+    </div>`;
+  }).join('');
+  return `<div><h2>シフト希望</h2><div class="sub">${esc(nameOf(who))} さん</div></div>
+    <div class="grid2">
+      <button class="btn" onclick="shiftMove(-1)">◀ 前の週</button>
+      <button class="btn" onclick="shiftMove(1)">次の週 ▶</button>
+    </div>
+    <div class="sub" style="text-align:center">${dayLabel(st.wk)} 〜 ${dayLabel(addDays(st.wk,6))}</div>
+    ${rows}
+    <button class="btn fill" onclick="shiftSaveWeek()">この週を保存する</button>
+    <button class="btn ghostbtn" onclick="closeShift()">戻る</button>`;
+}
+function shiftSaveWeek(){
+  const by = nameOf(st.who) + '（キャスト）';
+  let n = 0;
+  for(let i = 0; i < 7; i++){
+    const date = addDays(st.wk, i);
+    const sh = getShift(st.who, date);
+    const doban = $('d'+i).value.trim();
+    let patch;
+    if(sh && sh.status === '反映済'){ patch = {doban}; }
+    else if($('off'+i).checked){ patch = {off:true, start:'', end:'', doban}; }
+    else {
+      const s = $('s'+i).value, e = $('e'+i).value;
+      if(!!s !== !!e){ toast(`${dayLabel(date)}：出勤と退勤の両方を入れてください`, 'warn'); return; }
+      if(s && toMin(e) <= toMin(s)){ toast(`${dayLabel(date)}：退勤は出勤より後にしてください`, 'warn'); return; }
+      patch = {off:false, start:s, end:e, doban};
+    }
+    if(writeShift(st.who, date, patch, by)) n++;
+  }
+  toast(n ? `${n}日分を保存しました` : '変更はありません', n ? 'ok' : '');
+  renderStaff();
+}
+
+// ---- 管理者画面のシフト管理 ----
+function shiftWeekMove(n){ ad.wk = addDays(ad.wk, 7*n); shiftShell(); }
+function shiftShell(){
+  const days = [...Array(7)].map((_,i) => addDays(ad.wk, i));
+  const casts = db.staff.filter(s => s.active && s.role === 'キャスト');
+  const pending = db.shifts.filter(x => days.includes(x.date) && x.status === '申請中').length;
+  $('ahead').innerHTML = `<div><div style="font-size:11px;letter-spacing:.2em;color:#c9a96e">Members Noble ／ 管理</div><div class="ttl">シフト管理</div></div>
+    <div><button class="abtn dark" onclick="openLineImport()">LINEの文章から入れる</button></div>`;
+  $('abody').innerHTML = `
+    <div class="toolbar">
+      <button class="abtn" onclick="shiftWeekMove(-1)">◀ 前の週</button>
+      <span style="font-weight:700">${dayLabel(ad.wk)} 〜 ${dayLabel(days[6])}</span>
+      <button class="abtn" onclick="shiftWeekMove(1)">次の週 ▶</button>
+      <button class="abtn" onclick="ad.wk=mondayOf(Date.now());shiftShell()">今週</button>
+      <button class="abtn dark" onclick="approveWeek()">この週の申請を全部反映</button>
+    </div>
+    <div class="sub">申請中：${pending}件（キャストが出した希望で、まだお店が反映していないもの）。セルを押すと修正と変更履歴を見られます。</div>
+    <div style="overflow-x:auto">
+    <table><thead><tr><th>キャスト</th>${days.map(d => `<th>${dayLabel(d)}</th>`).join('')}</tr></thead>
+    <tbody>${casts.map(s => `<tr><td style="font-weight:600;white-space:nowrap">${esc(s.name)}</td>${days.map(d => {
+      const sh = getShift(s.id, d);
+      return `<td class="shcell" onclick="openShiftEdit(${s.id},'${d}')">${sh ? `<div>${shiftCore(sh)}</div>${sh.doban ? `<div style="font-size:12px;color:#8a6a2e">同伴：${esc(sh.doban)}</div>` : ''}${statusTag(sh.status)}` : '<span style="color:#b5b2ba">—</span>'}</td>`;
+    }).join('')}</tr>`).join('') || `<tr><td colspan="8" class="empty">キャストがいません</td></tr>`}</tbody></table>
+    </div>`;
+}
+function openShiftEdit(staffId, date){
+  const sh = getShift(staffId, date);
+  const hist = sh && sh.history.length
+    ? sh.history.slice().reverse().map(h => `<div class="logrow"><div class="logt">${stamp(h.t)}</div><div><b>${esc(h.by)}</b>　${esc(h.text)}</div></div>`).join('')
+    : '<div class="sub" style="padding:10px 0">まだ変更の履歴はありません</div>';
+  const body = `<div class="sub">${esc(nameOf(staffId))}さん　${dayLabel(date)}</div>
+    <div class="fgrid">
+      <div><label class="lbl">出勤希望</label><select id="m-s">${timeOpts(sh?sh.start:'')}</select></div>
+      <div><label class="lbl">退勤希望</label><select id="m-e">${timeOpts(sh?sh.end:'')}</select></div>
+      <div><label class="lbl">休み</label><label style="display:flex;gap:8px;align-items:center;height:40px"><input type="checkbox" id="m-off" ${sh&&sh.off?'checked':''}> 休みにする</label></div>
+      <div><label class="lbl">状態</label><select id="m-st"><option ${!sh||sh.status==='申請中'?'selected':''}>申請中</option><option ${sh&&sh.status==='反映済'?'selected':''}>反映済</option></select></div>
+      <div class="full"><label class="lbl">同伴の相手（任意）</label><input id="m-d" value="${esc(sh?sh.doban:'')}"></div>
+    </div>
+    <div class="lbl" style="margin-top:6px">変更の履歴（誰が・いつ・何を）</div>
+    <div class="card" style="padding:4px 12px">${hist}</div>`;
+  openModal('シフトの修正', body, '保存する', () => {
+    const off = $('m-off').checked, s = $('m-s').value, e = $('m-e').value, d = $('m-d').value.trim(), status = $('m-st').value;
+    if(!off && !!s !== !!e) return '出勤と退勤の両方を入れてください';
+    if(!off && s && toMin(e) <= toMin(s)) return '退勤は出勤より後の時刻にしてください';
+    writeShift(staffId, date, {off, start: off ? '' : s, end: off ? '' : e, doban: d, status}, '管理者');
+    toast('保存しました', 'ok'); shiftShell(); return true;
+  });
+}
+function approveWeek(){
+  const days = [...Array(7)].map((_,i) => addDays(ad.wk, i));
+  const targets = db.shifts.filter(x => days.includes(x.date) && x.status === '申請中');
+  if(!targets.length){ toast('反映待ちの申請はありません', 'warn'); return; }
+  openModal('この週の申請を反映', `<p style="margin:0">${targets.length}件を「反映済」にします。反映後の変更は、すべて履歴に残ります。</p>`, '反映する', () => {
+    targets.forEach(x => writeShift(x.staffId, x.date, {status:'反映済'}, '管理者（一括反映）'));
+    toast(`${targets.length}件を反映しました`, 'ok'); shiftShell(); return true;
+  });
+}
+
+// ---- LINEの文章を読み取る（形式A：12/23(水) 出勤 21-24） ----
+function yearFor(m){ const now = new Date(); let y = now.getFullYear(); if(m < now.getMonth()+1-6) y++; return y; }
+function parseShiftLines(text){
+  const items = [], bad = [];
+  text.split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach(line => {
+    const n = line.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/／/g,'/').replace(/：/g,':');
+    const dm = n.match(/(\d{1,2})\/(\d{1,2})/);
+    if(!dm){ bad.push(line); return; }
+    const mo = +dm[1], dd = +dm[2];
+    const date = `${yearFor(mo)}-${pad2(mo)}-${pad2(dd)}`;
+    const rest = n.slice(dm.index + dm[0].length);
+    const dban = rest.match(/同伴\s*(.*)$/);
+    const doban = dban ? (dban[1].trim() || '未記入') : '';
+    if(/休/.test(rest)){ items.push({date, off:true, start:'', end:'', doban:''}); return; }
+    const tm = rest.match(/(\d{1,2})(?::(\d{2})|\.(\d))?\s*[-〜~～ー－]\s*(\d{1,2})(?::(\d{2})|\.(\d))?/);
+    if(!tm){ bad.push(line); return; }
+    const hm = (h, mm, frac) => pad2(+h) + ':' + pad2(mm != null ? +mm : (frac === '5' ? 30 : 0));
+    const start = hm(tm[1], tm[2], tm[3]), end = hm(tm[4], tm[5], tm[6]);
+    if(toMin(end) <= toMin(start)){ bad.push(line); return; }
+    items.push({date, off:false, start, end, doban});
+  });
+  return {items, bad};
+}
+function openLineImport(){
+  const casts = db.staff.filter(s => s.active && s.role === 'キャスト');
+  if(!casts.length){ toast('キャストが登録されていません', 'warn'); return; }
+  const body = `<div class="fgrid">
+      <div class="full"><label class="lbl">誰のシフトか</label><select id="m-who">${casts.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></div>
+      <div class="full"><label class="lbl">LINEの文章（1行に1日分）</label><textarea id="m-line" rows="9" style="width:100%;border:1px solid #d6d3ca;border-radius:8px;padding:8px;font:inherit" placeholder="12/23(水) 出勤 21-24&#10;12/24(木) 出勤 19-24.5 同伴 はるか&#10;12/26(土) 休み"></textarea></div>
+    </div>
+    <div class="sub">例：12/23(水) 出勤 21-24 ／ 12/24(木) 出勤 19-24.5 同伴 はるか ／ 12/26(土) 休み</div>`;
+  openModal('LINEの文章から入れる', body, '入れる', () => {
+    const {items, bad} = parseShiftLines($('m-line').value);
+    if(!items.length) return '読み取れる行がありません（例：12/23(水) 出勤 21-24）';
+    const staffId = +$('m-who').value;
+    items.forEach(it => writeShift(staffId, it.date, {off:it.off, start:it.start, end:it.end, doban:it.doban, status:'反映済'}, '管理者（LINE貼り付け）'));
+    toast(`${items.length}日分を入れました${bad.length ? '。読み取れなかった行：' + bad.length + '件' : ''}`, bad.length ? 'warn' : 'ok');
+    ad.wk = mondayOf(parseKey(items[0].date).getTime());
+    shiftShell(); return true;
+  });
+}
+
+let ad = { view:'list', date: dayKey(Date.now()), q:'', kind:'すべて', status:'すべて', wk: mondayOf(Date.now()) };
 
 function setAdminView(v){ ad.view = v; renderAdmin(); }
 function renderAdminIfOpen(){ if($('admin').classList.contains('show')) refreshAdminList(); }
@@ -372,6 +568,7 @@ function renderAdmin(){
   document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.v === ad.view));
   if(ad.view === 'list') listShell();
   else if(ad.view === 'staff') staffShell();
+  else if(ad.view === 'shift') shiftShell();
   else logShell();
 }
 
