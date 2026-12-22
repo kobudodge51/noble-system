@@ -95,7 +95,8 @@ table td:first-child,table th:first-child,.pill{white-space:nowrap}
 .logrow{display:flex;gap:14px;padding:10px 0;border-bottom:1px solid #ecE9e1;font-size:14px}
 .logrow:last-child{border-bottom:none}
 .logt{color:#8e8c97;min-width:96px;font-size:13px}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:200;padding:12px}
+#modal .box{max-height:92vh;overflow:auto}
 .modal.show{display:flex}
 .box{background:#fff;color:#1d1c20;border-radius:16px;width:560px;max-width:100%;overflow:hidden}
 .mh{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid #ecE9e1}
@@ -774,6 +775,21 @@ html,body{overflow-x:hidden;max-width:100%}
   #admin .abtn,#admin .btn{min-height:36px;height:36px;font-size:13px;padding:0 10px}
   #admin input[type=date],#admin .inp,#admin .sel{min-height:36px;font-size:14px}
 }
+
+.wdrow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wdb{height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:15px;font-weight:700}
+.wdb.on{background:var(--gold);color:#0f0f14;border-color:var(--gold)}
+.bk-sec{margin-top:12px}
+.bk-l{font-size:13px;font-weight:700;color:var(--gold);margin-bottom:6px}
+.pchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pchip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:14px}
+.pchip button{border:none;background:transparent;color:inherit;font-size:13px;padding:0}
+.pbtn{cursor:pointer}
+.pbtn.on{background:var(--gold);color:#0f0f14;border-color:var(--gold)}
+.bkr{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.box .wdb,.box .pchip{background:#fff;color:#1d1c20;border:1px solid #d6d3ca}
+.box .wdb.on,.box .pbtn.on{background:#c9a96e;color:#141418;border-color:#c9a96e}
+.box .pchip button{color:#1d1c20}
 </style>
 </head>
 <body>
@@ -1140,14 +1156,16 @@ function loggedInHtml(){
   const bar = `<nav class="sbar">${items.map(([k,l,ic]) => `<button class="${tab===k?'on':''}" onclick="openStaffTab('${k}')">${sIcon(ic)}<span>${l}</span></button>`).join('')}</nav>`;
   return `<div class="shello"><div><div class="sub">こんにちは</div><div class="nbadge-plain">${esc(nameOf(st.who))} さん</div>${awardBarHtml(st.who)}</div>
       <button class="abtn" style="background:transparent;border-color:#3a3a46;color:#a8a6b0" onclick="logout()">切り替え</button></div>
-    ${body}<div style="height:90px"></div>${bar}`;
+    ${body}<div style="height:120px"></div>${bar}`;
 }
 /* 個人設定（本人がアイコンを選ぶ。管理者はスタッフ管理から変更できる） */
 function meHtml(){ return meIconHtml() + meExtraHtml(); }
 function meExtraHtml(){
   const s = staffById(st.who) || {};
+  const pats = patternsHtml();
   const mine = (db.notes || []).filter(n => n.staffId === st.who).sort((a,b) => b.t - a.t).slice(0,5);
   return `
+  ${pats}
   <div class="card" style="margin-top:12px"><div class="hd">誕生日（任意）</div>
     <div class="fld-row"><input class="inp" type="date" id="ownBday" value="${s.birthday || ''}"><button class="btn fill" onclick="saveOwnBirthday()">保存</button></div></div>
   <div class="card" style="margin-top:12px"><div class="hd">PINコードを変える</div>
@@ -1252,44 +1270,105 @@ function homeHtml(){
     <div class="hl">今日の打刻</div>
     <div class="card2">${todays.length ? todays.map(r => `<div class="rrow">${fmtT(r.inAt)} 〜 ${r.outAt ? fmtT(r.outAt) : '出勤中'}　${pillOf(r.kind)}${apTag(r)}${r.after ? ` ・アフター${r.afterEnd ? ' ' + esc(r.afterEnd) + '終了' : '（終了未入力）'}` : ''}</div>`).join('') : '<div class="sub" style="padding:8px 0">まだ打刻はありません</div>'}</div>`;
 }
-function bulkRange(which){
-  const now = Date.now(), wk = mondayOf(now);
-  let a, b;
-  if(which === 'week'){ a = addDays(wk, 7); b = addDays(wk, 13); }
-  else { const d = new Date(Date.now() + 32400000); const y = d.getUTCFullYear(), m = d.getUTCMonth() + 1;
-    const ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1; a = `${ny}-${pad2(nm)}-01`; const last = new Date(Date.UTC(ny, nm, 0)).getUTCDate(); b = `${ny}-${pad2(nm)}-${pad2(last)}`; }
-  $('bFrom').value = a; $('bTo').value = b;
+/* よく使う時間（個人設定で登録し、まとめて申請で使う） */
+function myPatterns(){ const s = staffById(st.who); return (s && s.patterns) || []; }
+function patternsHtml(){
+  const ps = myPatterns();
+  return `<div class="card" style="margin-top:12px"><div class="hd">よく使う時間（まとめて申請で使う）</div>
+    <div class="pchips">${ps.length ? ps.map((p,i) => `<span class="pchip">${p.start}〜${p.end}<button type="button" onclick="patDel(${i})" aria-label="削除">✕</button></span>`).join('') : '<span class="sub">まだありません。下で追加します。</span>'}</div>
+    <div class="fgrid" style="margin-top:8px"><div><label class="lbl">出勤</label><select class="dk" id="patS">${timeOpts('20:00')}</select></div><div><label class="lbl">退勤</label><select class="dk" id="patE">${timeOpts('24:00')}</select></div></div>
+    <button class="btn fill" style="margin-top:8px" onclick="patAdd()">追加する</button></div>`;
 }
+function patAdd(){
+  const s = staffById(st.who); if(!s) return;
+  const a = $('patS').value, b = $('patE').value;
+  if(!a || !b){ toast('出勤と退勤を入れてください', 'warn'); return; }
+  if(toMin(b) <= toMin(a)){ toast('退勤は出勤より後にしてください', 'warn'); return; }
+  s.patterns = s.patterns || [];
+  if(s.patterns.some(p => p.start === a && p.end === b)){ toast('同じ時間があります', 'warn'); return; }
+  s.patterns.push({start:a, end:b});
+  log(`${s.name}：よく使う時間を追加`); commit(); toast('追加しました', 'ok'); renderStaff();
+}
+function patDel(i){
+  const s = staffById(st.who); if(!s || !s.patterns) return;
+  s.patterns.splice(i, 1); log(`${s.name}：よく使う時間を削除`); commit(); renderStaff();
+}
+
+/* まとめて申請：期間 → 曜日（複数） → 出勤/休み → 時間 → 「追加」で内容を積む → 申請 */
+const WDN = ['月','火','水','木','金','土','日'];
+const BULK = {from:'', to:'', days:[0,0,0,0,0,0,0], act:'on', s:'', e:'', rules:[]};
 function bulkShiftOpen(){
-  const WD = ['月','火','水','木','金','土','日'];
-  const rows = WD.map((w, i) => `<div class="brow"><b>${w}</b>
-      <select class="dk" id="bk${i}"><option value="">変えない</option><option value="on">出勤</option><option value="off">休み</option></select>
-      <select class="dk" id="bs${i}">${timeOpts('')}</select>
-      <select class="dk" id="be${i}">${timeOpts('')}</select></div>`).join('');
-  const body = `<div class="sub">期間を決めて、曜日ごとに入れると、その期間の日にまとめて入ります。反映済みの日は変わりません。</div>
-    <div class="fld"><div class="fld-row"><input class="dk" type="date" id="bFrom"><span>〜</span><input class="dk" type="date" id="bTo"></div>
-    <div class="fld-row"><button type="button" class="mini" onclick="bulkRange('week')">来週（月〜日）</button><button type="button" class="mini" onclick="bulkRange('month')">来月まるごと</button></div></div>
-    <div class="bhead"><span></span><span>出勤・休み</span><span>出勤時間</span><span>退勤時間</span></div>${rows}`;
-  openModal('まとめて申請', body, 'この内容で申請する', () => {
-    const a = $('bFrom').value, b = $('bTo').value;
-    if(!a || !b) return '期間の開始と終了を入れてください';
-    if(b < a) return '終了日は開始日より後にしてください';
-    const pick = [...Array(7)].map((_, i) => ({ k: $('bk'+i).value, s: $('bs'+i).value, e: $('be'+i).value, i }));
-    if(!pick.some(x => x.k)) return '曜日の入力を1つ以上入れてください';
-    for(const x of pick){ if(x.k === 'on' && (!x.s || !x.e)) return `${WD[x.i]}曜の出勤と退勤を両方入れてください`; if(x.k === 'on' && toMin(x.e) <= toMin(x.s)) return `${WD[x.i]}曜の退勤は出勤より後にしてください`; }
-    let n = 0, locked = 0;
-    for(let d = a; d <= b; d = addDays(d, 1)){
-      const idx = (parseKey(d).getDay() + 6) % 7;
-      const x = pick[idx];
-      if(!x.k) continue;
-      const sh = getShift(st.who, d);
-      if(sh && sh.status === '反映済'){ locked++; continue; }
-      const patch = x.k === 'off' ? {off:true, start:'', end:''} : {off:false, start:x.s, end:x.e};
-      if(writeShift(st.who, d, patch, nameOf(st.who) + '（キャスト・まとめて申請）')) n++;
-    }
-    toast(`${n}日分を申請しました${locked ? `（反映済み ${locked}日は変わりません）` : ''}`, 'ok');
-    renderStaff(); return true;
-  });
+  BULK.days = [0,0,0,0,0,0,0]; BULK.act = 'on'; BULK.s = ''; BULK.e = ''; BULK.rules = [];
+  bulkPeriod('week', true);
+  openModal('まとめて申請', '<div id="bkWrap"></div>', 'この内容で申請する', bulkApply);
+  bulkRender();
+}
+function bulkPeriod(w, quiet){
+  if(w === 'week'){ const wk = mondayOf(Date.now()); BULK.from = addDays(wk, 7); BULK.to = addDays(wk, 13); }
+  else {
+    const d = new Date(Date.now() + 32400000); const y = d.getUTCFullYear(), m = d.getUTCMonth() + 1;
+    const ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1;
+    BULK.from = `${ny}-${pad2(nm)}-01`; BULK.to = `${ny}-${pad2(nm)}-${pad2(new Date(Date.UTC(ny, nm, 0)).getUTCDate())}`;
+  }
+  if(!quiet) bulkRender();
+}
+function bulkDay(i){ BULK.days[i] = BULK.days[i] ? 0 : 1; bulkRender(); }
+function bulkPreset(k){
+  BULK.days = WDN.map((_, i) => k === 'all' ? 1 : k === 'wd' ? (i < 5 ? 1 : 0) : k === 'we' ? (i >= 5 ? 1 : 0) : 0);
+  bulkRender();
+}
+function bulkAct(a){ BULK.act = a; bulkRender(); }
+function bulkPat(s, e){ BULK.s = s; BULK.e = e; bulkRender(); }
+function bulkAddRule(){
+  const days = BULK.days.map((v, i) => v ? i : -1).filter(i => i >= 0);
+  if(!days.length){ toast('曜日を選んでください', 'warn'); return; }
+  if(BULK.act === 'on'){
+    if(!BULK.s || !BULK.e){ toast('出勤と退勤を入れてください', 'warn'); return; }
+    if(toMin(BULK.e) <= toMin(BULK.s)){ toast('退勤は出勤より後にしてください', 'warn'); return; }
+  }
+  BULK.rules.push({days, act:BULK.act, s:BULK.act === 'on' ? BULK.s : '', e:BULK.act === 'on' ? BULK.e : ''});
+  BULK.days = [0,0,0,0,0,0,0]; bulkRender();
+}
+function bulkDelRule(i){ BULK.rules.splice(i, 1); bulkRender(); }
+function ruleLabel(r){
+  return `${r.days.map(i => WDN[i]).join('・')}　${r.act === 'on' ? `出勤 ${r.s}〜${r.e}` : '休み'}`;
+}
+function bulkRender(){
+  const w = $('bkWrap'); if(!w) return;
+  const ps = myPatterns(), on = BULK.act === 'on';
+  w.innerHTML = `
+    <div class="bk-sec"><div class="bk-l">1. 期間</div>
+      <div class="fld-row"><input class="dk" type="date" value="${BULK.from}" onchange="BULK.from=this.value"><span>〜</span><input class="dk" type="date" value="${BULK.to}" onchange="BULK.to=this.value"></div>
+      <div class="pchips" style="margin-top:6px"><button type="button" class="pchip pbtn" onclick="bulkPeriod('week')">来週</button><button type="button" class="pchip pbtn" onclick="bulkPeriod('month')">来月まるごと</button></div></div>
+    <div class="bk-sec"><div class="bk-l">2. 曜日を選ぶ（複数OK）</div>
+      <div class="wdrow">${WDN.map((x, i) => `<button type="button" class="wdb ${BULK.days[i] ? 'on' : ''}" onclick="bulkDay(${i})">${x}</button>`).join('')}</div>
+      <div class="pchips" style="margin-top:6px"><button type="button" class="pchip pbtn" onclick="bulkPreset('wd')">平日</button><button type="button" class="pchip pbtn" onclick="bulkPreset('we')">土日</button><button type="button" class="pchip pbtn" onclick="bulkPreset('all')">全部</button><button type="button" class="pchip pbtn" onclick="bulkPreset('none')">クリア</button></div></div>
+    <div class="bk-sec"><div class="bk-l">3. 出勤か休み</div>
+      <div class="seg2"><button type="button" class="${on ? 'on' : ''}" onclick="bulkAct('on')">出勤</button><button type="button" class="${on ? '' : 'on'}" onclick="bulkAct('off')">休み</button></div></div>
+    ${on ? `<div class="bk-sec"><div class="bk-l">4. 時間</div>
+      <div class="pchips">${ps.length ? ps.map(p => `<button type="button" class="pchip pbtn ${BULK.s === p.start && BULK.e === p.end ? 'on' : ''}" onclick="bulkPat('${p.start}','${p.end}')">${p.start}〜${p.end}</button>`).join('') : '<span class="sub">よく使う時間は「個人設定」で登録できます。</span>'}</div>
+      <div class="fgrid" style="margin-top:6px"><div><label class="lbl">出勤</label><select class="dk" onchange="BULK.s=this.value;bulkRender()">${timeOpts(BULK.s)}</select></div><div><label class="lbl">退勤</label><select class="dk" onchange="BULK.e=this.value;bulkRender()">${timeOpts(BULK.e)}</select></div></div></div>` : ''}
+    <button type="button" class="btn fill" style="margin-top:10px" onclick="bulkAddRule()">この内容を追加</button>
+    <div class="bk-sec"><div class="bk-l">入れる内容（下ほど後から上書き）</div>
+      ${BULK.rules.length ? BULK.rules.map((r, i) => `<div class="rrow bkr"><span>${ruleLabel(r)}</span><button type="button" class="mini" onclick="bulkDelRule(${i})">削除</button></div>`).join('') : '<div class="sub">まだ追加されていません。</div>'}</div>`;
+}
+function bulkApply(){
+  if(!BULK.from || !BULK.to) return '期間の開始と終了を入れてください';
+  if(BULK.to < BULK.from) return '終了日は開始日より後にしてください';
+  if(!BULK.rules.length) return '「この内容を追加」で、入れる内容を1つ以上追加してください';
+  const map = Array(7).fill(null);
+  BULK.rules.forEach(r => r.days.forEach(i => { map[i] = r; }));
+  let n = 0, locked = 0;
+  for(let d = BULK.from; d <= BULK.to; d = addDays(d, 1)){
+    const x = map[(parseKey(d).getDay() + 6) % 7];
+    if(!x) continue;
+    const sh = getShift(st.who, d);
+    if(sh && sh.status === '反映済'){ locked++; continue; }
+    const patch = x.act === 'off' ? {off:true, start:'', end:''} : {off:false, start:x.s, end:x.e};
+    if(writeShift(st.who, d, patch, nameOf(st.who) + '（キャスト・まとめて申請）')) n++;
+  }
+  toast(`${n}日分を申請しました${locked ? `（反映済み ${locked}日は変わりません）` : ''}`, 'ok');
+  renderStaff(); return true;
 }
 function shiftTabHtml(){
   const sub = st.sub || 'view';
