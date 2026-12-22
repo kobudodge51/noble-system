@@ -799,6 +799,17 @@ body.fluid-on{background:#141418}
 body.fluid-on #paperbg,body.fluid-on #fluid{display:block}
 body.fluid-on #staff{background:rgba(20,20,24,.6)}
 body.fluid-on #staff .card{background:rgba(26,26,34,.8)}
+
+.slide{position:relative;height:52px;border-radius:26px;background:var(--card2);border:1px solid var(--line);overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+.slide-txt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-left:40px;font-size:14px;font-weight:700;color:var(--mute);pointer-events:none}
+.slide-thumb{position:absolute;left:3px;top:3px;width:46px;height:46px;border-radius:23px;border:none;background:var(--gold);color:#141418;font-size:16px;touch-action:none;cursor:grab;transition:transform .2s}
+.slide.drag .slide-thumb{transition:none}
+.slide.out .slide-thumb{background:var(--ok)}
+.slide.off{opacity:.4}
+.slide.off .slide-thumb{pointer-events:none}
+.slide.off .slide-txt{color:var(--mute)}
+.clock{display:grid;grid-template-columns:1fr;gap:10px}
+.hcard.done{border-color:var(--ok)}
 </style>
 </head>
 <body class="fluid-on">
@@ -1268,12 +1279,16 @@ function homeHtml(){
     ? `<div class="hbig ok">出勤中</div><div class="hsub">${fmtT(rec.inAt)} から（${durMin(rec.inAt)}分）　${pillOf(rec.kind)}${rec.dobanFrom ? `　同伴 ${esc(rec.dobanFrom)}〜${rec.dobanWith ? ' ' + esc(rec.dobanWith) : ''}` : ''}</div>${afterBox}`
     : `<div class="hbig mute">未出勤</div><div class="seg">${KINDS.map(x => `<button class="${k === x ? 'on' : ''}" onclick="setKind('${x}')">${x}</button>`).join('')}</div>${dobanBox}`;
   const canIn = !rec && !pa;
+  const doneToday = !rec && todays.some(r => r.outAt !== null);
+  const nxt = doneToday ? nextShiftText(who, today) : null;
+  const doneCard = doneToday ? `<div class="hcard done"><div class="hbig ok">お疲れ様でした</div><div class="hsub">次回シフト：${nxt ? esc(nxt) : '未提出です。「出勤予定」から入れられます'}</div></div>` : '';
   return `
     ${afterWarn}
+    ${doneCard}
     <div class="hcard today"><div class="hl">今日のシフト</div><div class="hbig">${shTxt}</div><div class="hsub">${shSub}</div></div>
     ${afterFix}
     <div class="hcard"><div class="hl">今の状態</div>${statusCard}
-      <div class="clock"><button class="btn fill" ${canIn ? '' : 'disabled'} onclick="clockIn()">出勤</button><button class="btn" ${rec ? '' : 'disabled'} onclick="clockOut()">退勤</button></div></div>
+      <div class="clock">${slideHtml('clockIn', '右へスライドして出勤', canIn, '')}${slideHtml('clockOut', '右へスライドして退勤', !!rec, 'out')}</div></div>
     <div class="kpis">
       <div class="kpi"><div class="kl">今月の出勤</div><div class="kv">${days}<small>日</small></div></div>
       <div class="kpi"><div class="kl">今月の拘束</div><div class="kv">${Math.floor(mins/60)}<small>時間${String(mins%60).padStart(2,'0')}分</small></div></div>
@@ -1281,6 +1296,43 @@ function homeHtml(){
     <div class="hl">今日の打刻</div>
     <div class="card2">${todays.length ? todays.map(r => `<div class="rrow">${fmtT(r.inAt)} 〜 ${r.outAt ? fmtT(r.outAt) : '出勤中'}　${pillOf(r.kind)}${apTag(r)}${r.after ? ` ・アフター${r.afterEnd ? ' ' + esc(r.afterEnd) + '終了' : '（終了未入力）'}` : ''}</div>`).join('') : '<div class="sub" style="padding:8px 0">まだ打刻はありません</div>'}</div>`;
 }
+
+/* 次回シフト（明日以降で最初に出勤予定がある日） */
+function nextShiftText(who, today){
+  for(let d = addDays(today, 1), i = 0; i < 60; i++, d = addDays(d, 1)){
+    const sh = getShift(who, d);
+    if(sh && !sh.off && sh.start) return `${dayLabel(d)}　${sh.start} 〜 ${sh.end || ''}`;
+  }
+  return null;
+}
+/* 誤タップ防止：ボタンを押したまま右へ最後までスライドしたら実行 */
+function slideHtml(act, label, enabled, cls){
+  return `<div class="slide ${cls} ${enabled ? '' : 'off'}" data-act="${act}"><span class="slide-txt">${label}</span><button class="slide-thumb" type="button" aria-label="${label}">▶</button></div>`;
+}
+let SL = null;
+document.addEventListener('pointerdown', e => {
+  const th = e.target.closest && e.target.closest('.slide-thumb'); if(!th) return;
+  const tr = th.parentElement; if(tr.classList.contains('off')) return;
+  SL = {th, tr, x0: e.clientX, dx: 0, max: tr.clientWidth - th.offsetWidth - 6, act: tr.dataset.act};
+  tr.classList.add('drag');
+  try { th.setPointerCapture(e.pointerId); } catch(_){}
+});
+document.addEventListener('pointermove', e => {
+  if(!SL) return;
+  SL.dx = Math.max(0, Math.min(SL.max, e.clientX - SL.x0));
+  SL.th.style.transform = `translateX(${SL.dx}px)`;
+});
+function endSlide(ok){
+  if(!SL) return;
+  const cur = SL; SL = null;
+  cur.tr.classList.remove('drag');
+  cur.th.style.transform = '';
+  if(ok && cur.dx >= cur.max * 0.92){
+    if(typeof window[cur.act] === 'function') window[cur.act]();
+  }
+}
+document.addEventListener('pointerup', () => endSlide(true));
+document.addEventListener('pointercancel', () => endSlide(false));
 /* よく使う時間（個人設定で登録し、まとめて申請で使う） */
 function myPatterns(){ const s = staffById(st.who); return (s && s.patterns) || []; }
 function patternsHtml(){
