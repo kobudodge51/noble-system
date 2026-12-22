@@ -75,7 +75,7 @@ th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #ecE9e1;font-siz
 th{background:#faf9f6;color:#6e6b73;font-weight:600;font-size:12px}
 tr:last-child td{border-bottom:none}
 .tag{font-size:12px;padding:2px 8px;border-radius:6px;background:#eeece6;color:#55525a}
-.tag.qr{background:#e4f1ea;color:#2e7d4f}
+.tag.src-qr{background:#e4f1ea;color:#2e7d4f}
 .tag.man{background:#f3ece0;color:#8a6a2e}
 .mini{height:28px;padding:0 9px;border-radius:7px;border:1px solid #c9b58b;background:#fff;color:#7a5f25;font-size:12px;font-weight:600;margin-left:4px}
 .mini.red{border-color:#e46d6d;color:#b64242}
@@ -430,7 +430,7 @@ const timeOpts = sel => { let o = '<option value="">—</option>'; for(let m=17*
 const getShift = (staffId, date) => db.shifts.find(x => x.staffId === staffId && x.date === date);
 const shiftCore = sh => !sh ? '—' : sh.off ? '休み' : (sh.start && sh.end ? `${sh.start}〜${sh.end}` : '—');
 const shiftDesc = sh => !sh ? '（未入力）' : `${shiftCore(sh)}${sh.doban ? ' 同伴：'+sh.doban : ''} ［${sh.status}］`;
-const statusTag = s => s === '反映済' ? '<span class="tag qr">反映済</span>' : '<span class="tag" style="background:#fbeed9;color:#8a5a12">申請中</span>';
+const statusTag = s => s === '反映済' ? '<span class="tag src-qr">反映済</span>' : '<span class="tag" style="background:#fbeed9;color:#8a5a12">申請中</span>';
 
 // 変更は必ず履歴に残す（誰が・いつ・何から何へ）
 function writeShift(staffId, date, patch, by){
@@ -821,7 +821,7 @@ function refreshAdminList(){
       <td>${fmtT(r.inAt)}</td>
       <td>${fmtT(r.outAt)}</td>
       <td>${r.outAt ? fmtMin(durMin(r.inAt, r.outAt)) : `<span style="color:#2e7d4f">${fmtMin(durMin(r.inAt))}〜</span>`}</td>
-      <td><span class="tag ${r.source==='QR'?'qr':'man'}">${esc(r.source)}</span>${r.edited?' <span class="tag">修正あり</span>':''}</td>
+      <td><span class="tag ${r.source==='QR'?'src-qr':'man'}">${esc(r.source)}</span>${r.edited?' <span class="tag">修正あり</span>':''}</td>
       <td style="color:${r.outAt?'#6e6b73':'#2e7d4f'}">${r.outAt?'退勤済':'出勤中'}</td>
       <td><button class="mini" onclick="openRecord(${r.id})">編集</button>${r.outAt?'':`<button class="mini" onclick="checkoutNow(${r.id})">退勤</button>`}<button class="mini red" onclick="askDelete(${r.id})">削除</button></td>
     </tr>`).join('') : `<tr><td colspan="8" class="empty">該当する記録はありません</td></tr>`;
