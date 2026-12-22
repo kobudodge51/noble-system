@@ -2,6 +2,7 @@
 <html lang="ja">
 <head>
 <script src="jsQR.js"></script>
+<script src="qrgen.js"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -453,6 +454,19 @@ thead .mx-name{z-index:3;background:#faf9f6}
 @media (max-width:1024px){.span5,.span6,.span7{grid-column:span 12}.qa{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:700px){.hero{grid-template-columns:1fr;padding:18px}.hero .date{font-size:22px}.hn .v{font-size:26px}.hbars,.wbars{height:150px;gap:5px}.qa{grid-template-columns:repeat(2,1fr)}}
 
+/* キャストQR */
+.qrgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.qrcard{background:#fff;border:1px solid #e2dfd6;border-radius:14px;padding:12px;text-align:center;display:grid;gap:8px;justify-items:center}
+.qrcard img{width:150px;height:150px}
+.qrcard .qn{font-weight:800}
+#qrprint{display:none}
+@media print{
+  body > *:not(#qrprint){display:none !important}
+  #qrprint{display:grid !important;grid-template-columns:repeat(3,1fr);gap:8mm;padding:6mm;background:#fff}
+  .qrp{break-inside:avoid;text-align:center;font-size:12pt;color:#000}
+  .qrp img{width:42mm;height:42mm;display:block;margin:0 auto}
+}
+
 /* 読み取り結果の表示 */
 .flash{position:fixed;inset:0;z-index:999;display:grid;place-content:center;justify-items:center;gap:12px;background:rgba(14,15,18,.94);color:#f5f1e8;text-align:center;padding:24px;animation:fin .2s ease}
 .flash.out{opacity:0;transition:opacity .5s}
@@ -548,6 +562,7 @@ input[type=date]{min-height:44px;font-size:16px;padding:8px 12px;cursor:pointer;
       <button data-v="shift" onclick="setAdminView('shift')">シフト管理</button>
       <button data-v="event" onclick="setAdminView('event')">イベント登録</button>
       <button data-v="staff" onclick="setAdminView('staff')">スタッフ管理</button>
+      <button data-v="castqr" onclick="setAdminView('castqr')">キャストQR</button>
       <button data-v="logs" onclick="setAdminView('logs')">操作履歴</button>
       <button data-v="iconset" onclick="setAdminView('iconset')">アイコン表示</button>
       <button data-v="qr" onclick="setAdminView('qr')">QR</button>
@@ -613,6 +628,7 @@ if(!db.imports) db.imports = [];
 if(!db.awards) db.awards = [];
 if(!db.events) db.events = [];
 if(!db.iconPlaces) db.iconPlaces = {gate:true, home:true, shift:true, list:true};
+ensureTokens();
 
 const $ = id => document.getElementById(id);
 function tickClock(){
@@ -650,18 +666,12 @@ function renderStaff(){
   let h = `<div class="logo"><div class="m">members</div><div class="n">Noble</div><div class="p">PRIVATE LOUNGE</div></div>
     <div class="hours">営業時間 20:00〜24:30 ／ 定休日 日・月</div>`;
 
-  if(!st.gate){
-    h += `<div><h2>店頭のQRを読み取ってください</h2><div class="sub">読み取ると、名前を選ぶ画面が開きます</div></div>
-      <div class="qr"><img class="qrbox" data-qr="180" alt="店頭の共通QR"><div class="sub">店頭の共通QR</div></div>
-      <button class="btn fill" onclick="camScan()">カメラでQRを読む</button>
-`;
-  }
-  else if(!st.ok){
+  if(!st.ok){
     if(!st.who){
       const list = db.staff.filter(s => s.active);
       h += `<div><h2>お名前を選んでください</h2><div class="sub">ご自分の名前をタップしてください</div></div>
         <div class="grid2">` + list.map(s => `<button class="person" onclick="pickWho(${s.id})"><span class="av">${iconInner(s,'gate')}</span>${esc(s.name)}</button>`).join('') + `</div>
-        <button class="btn ghostbtn" onclick="closeGate()">QRの画面に戻る</button>`;
+`;
     } else {
       h += `<div><h2>${esc(nameOf(st.who))} さん</h2><div class="sub">PIN（4桁）を入力してください</div></div>
         <div class="pinrow">${[0,1,2,3].map(i => `<div class="dot">${st.pin.length>i?'●':''}</div>`).join('')}</div>
@@ -672,7 +682,7 @@ function renderStaff(){
     }
   }
   else { h += loggedInHtml(); }
-  h += `<div class="foot">店頭の共通QRで開く画面です</div><div class="to-admin"><a href="#" onclick="showView('admin');return false;">管理者画面へ</a></div>`;
+  h += `<div class="foot">出勤・退勤は、店の端末でのQR読み取りで記録されます</div><div class="to-admin"><a href="#" onclick="showView('admin');return false;">管理者画面へ</a></div>`;
   $('staff').innerHTML = h;
   paintQR();
 }
@@ -689,7 +699,7 @@ function pressKey(k){
   st.pin += k; st.pinErr = false;
   if(st.pin.length === 4){
     const s = staffById(st.who);
-    if(s && st.pin === s.pin){ st.ok = true; st.pin = ''; st.kind = deviceKind(); bindDevice(s.id); log(`${s.name}：PINで本人確認（この端末を登録）`); commit(); }
+    if(s && st.pin === s.pin){ st.ok = true; st.pin = ''; st.kind = deviceKind(); log(`${s.name}：PINで本人確認`); commit(); }
     else { st.pinErr = true; st.pin = ''; }
   }
   renderStaff();
@@ -712,7 +722,31 @@ function clockOut(){
   renderStaff(); renderAdminIfOpen();
 }
 
-/* ===== 読み取りで出勤・退勤（この端末に登録した人） ===== */
+/* ===== 個人のQR（アプリ内で作る。店の端末で読み取る） ===== */
+const QR_PREFIX = 'NOBLE:';
+function newToken(){
+  const a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let t = ''; for(let i = 0; i < 12; i++) t += a[Math.floor(Math.random() * a.length)];
+  return t;
+}
+function ensureTokens(){ db.staff.forEach(s => { if(!s.qrToken) s.qrToken = newToken(); }); }
+function qrDataUrl(text, cell){ const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createDataURL(cell || 6, 4); }
+function personalQR(s){ return qrDataUrl(QR_PREFIX + (s.qrToken || newToken()), 6); }
+function staffByToken(payload){
+  return db.staff.find(s => s.active && s.qrToken && QR_PREFIX + s.qrToken === payload) || null;
+}
+function scanTabHtml(){
+  const last = db.records.filter(r => r.source === 'QR').sort((a,b) => b.inAt - a.inAt).slice(0, 8);
+  const rows = last.map(r => `<div class="rem"><span class="mx-e" style="width:44px">${hmOf(r.outAt || r.inAt)}</span><div style="flex:1"><b>${esc(nameOf(r.staffId))}</b> ${r.outAt ? '退勤' : '出勤'}</div></div>`).join('') || '<div class="sub">まだ読み取りはありません</div>';
+  return `<div class="card" style="margin-top:12px">
+      <div class="hd">キャストのQRを読み取る</div>
+      <div class="sub" style="margin-bottom:12px">キャストの「個人設定」のQRを、カメラで読み取ってください。出勤中なら退勤、そうでなければ出勤を記録します。</div>
+      <button class="btn fill" onclick="camScan()">カメラでQRを読む</button>
+    </div>
+    <div class="card" style="margin-top:12px"><div class="hd">最近の読み取り</div>${rows}</div>`;
+}
+
+/* ===== 読み取りで出勤・退勤 ===== */
 const DEV_KEY = 'noble-device-staff', KIND_KEY = 'noble-device-kind';
 const lastScanT = {};
 function bindDevice(id){ try{ localStorage.setItem(DEV_KEY, String(id)); }catch(e){} }
@@ -727,10 +761,8 @@ function showFlash(title, sub, ok){
   setTimeout(() => el.classList.add('out'), 2200);
   setTimeout(() => el.remove(), 2800);
 }
-function scanPunch(){
-  const id = deviceStaff();
-  if(!id){ openGate(); toast('名前を選んで、PINで入ってください（この端末が登録されます）', 'warn'); return; }
-  const s = staffById(id);
+function scanPunch(id){
+  const s = staffById(id); if(!s) return;
   if(lastScanT[id] && Date.now() - lastScanT[id] < 60000){ showFlash('少し待ってください', '続けて読み取らないでください', false); return; }
   lastScanT[id] = Date.now();
   const open = openRecordOf(id);
@@ -758,21 +790,26 @@ async function camScan(){
     const v = $('cam'); v.setAttribute('playsinline', ''); v.muted = true; v.srcObject = camStream; await v.play();
     $('camWrap').classList.add('show');
     const cv = document.createElement('canvas'); const cx = cv.getContext('2d', {willReadFrequently:true});
+    let badT = 0;
     const loop = async () => {
       if(!$('camWrap').classList.contains('show')) return;
       try{
-        let hit = false;
+        let payload = '';
         if(det){
           const codes = await det.detect(v);
-          hit = codes.some(c => c.rawValue === db.shopQR);
+          payload = String((codes.find(c => String(c.rawValue).startsWith(QR_PREFIX)) || codes[0] || {}).rawValue || '');
         } else if(window.jsQR && v.videoWidth){
           cv.width = v.videoWidth; cv.height = v.videoHeight;
           cx.drawImage(v, 0, 0, cv.width, cv.height);
           const img = cx.getImageData(0, 0, cv.width, cv.height);
           const code = window.jsQR(img.data, img.width, img.height, {inversionAttempts:'attemptBoth'});
-          hit = !!code && code.data === db.shopQR;
+          payload = code ? code.data : '';
         }
-        if(hit){ stopCam(); scanPunch(); return; }
+        if(payload){
+          const t = staffByToken(payload);
+          if(t){ stopCam(); scanPunch(t.id); return; }
+          if(Date.now() - badT > 3000){ badT = Date.now(); showFlash('このQRは登録されていません', 'キャストの個人のQRを読み取ってください', false); }
+        }
       }catch(e){}
       camTimer = setTimeout(loop, 250);
     };
@@ -830,9 +867,10 @@ function openStaffTab(t){ st.tab = t; renderStaff(); }
 function calMove(n){ st.month = addMonth(st.month || dayKey(Date.now()).slice(0,7), n); renderStaff(); }
 function loggedInHtml(){
   const tab = st.tab || 'home';
-  const tabs = [['home','ホーム'],['shift','シフト'],['history','履歴'],['me','個人設定']]
+  const isStaff = (staffById(st.who) || {}).role === 'スタッフ';
+  const tabs = [['home','ホーム'],['shift','シフト'],['history','履歴'],['me','個人設定'], ...(isStaff ? [['scan','読み取り']] : [])]
     .map(([k,l]) => `<button class="stab ${tab===k?'on':''}" onclick="openStaffTab('${k}')">${l}</button>`).join('');
-  const body = tab === 'shift' ? shiftTabHtml() : tab === 'history' ? historyHtml() : tab === 'me' ? meHtml() : homeHtml();
+  const body = tab === 'shift' ? shiftTabHtml() : tab === 'history' ? historyHtml() : tab === 'me' ? meHtml() : (tab === 'scan' && isStaff) ? scanTabHtml() : homeHtml();
   return `<div class="shello"><div><div class="sub">こんにちは</div><div class="nbadge-plain">${esc(nameOf(st.who))} さん</div>${awardBarHtml(st.who)}</div>
       <button class="abtn" style="background:transparent;border-color:#3a3a46;color:#a8a6b0" onclick="logout()">切り替え</button></div>
     <div class="stabs">${tabs}</div>${body}`;
@@ -854,6 +892,11 @@ function meHtml(){
       </div>
     </div>
     <div class="sub" style="margin-top:12px">ここで選んだアイコンは、スタッフ画面と管理画面に出ます（どこに出すかは管理者が決めます）。</div>
+  </div>
+  <div class="card" style="margin-top:12px;text-align:center">
+    <div class="hd">あなたのQR</div>
+    <img src="${personalQR(s)}" alt="個人のQR" style="width:220px;height:220px;max-width:70vw;max-height:70vw;background:#fff;padding:8px;border-radius:12px">
+    <div class="sub" style="margin-top:10px">出勤・退勤のとき、店の端末でこのQRを読み取ってもらってください。</div>
   </div>`;
 }
 function saveOwnIcon(id){
@@ -1315,6 +1358,7 @@ function seedDemo(){
   const casts = DEMO_NAMES.map(n => ({id:nid(), name:n, role:'キャスト', pin:DEMO_PIN, active:true, demo:true}));
   const staffs = DEMO_STAFF.map(n => ({id:nid(), name:n, role:'スタッフ', pin:DEMO_PIN, active:true, demo:true}));
   db.staff.push(...casts, ...staffs);
+  ensureTokens();
   const base = mondayOf(Date.now());
   const starts = ['19:00','19:30','20:00','20:30','21:00'], ends = ['24:00','24:30','23:30'];
   for(let w = 0; w < 4; w++){
@@ -1532,6 +1576,7 @@ function renderAdmin(){
   else if(ad.view === 'shift') shiftShell();
   else if(ad.view === 'qr') qrShell();
   else if(ad.view === 'iconset') iconSetShell();
+  else if(ad.view === 'castqr') castQrShell();
   else logShell();
   paintQR();
 }
@@ -1692,6 +1737,21 @@ function clearIcon(id){
   const s = staffById(id); if(!s) return;
   s.icon = null; log(`アイコン削除：${s.name}`); commit(); staffShell();
 }
+function castQrShell(){
+  ensureTokens();
+  const list = db.staff.filter(s => s.active);
+  $('ahead').innerHTML = `<div><div style="font-size:11px;letter-spacing:.2em;color:#c9a96e">Members Noble ／ 管理</div><div class="ttl">キャストQR</div></div>
+    <div class="quick"><button class="abtn dark" onclick="window.print()">印刷する（全員）</button></div>`;
+  $('abody').innerHTML = `<div class="sub" style="margin-bottom:12px">それぞれの個人のQRです。キャストは「個人設定」にも出ます。店の端末の「読み取り」で読むと、出勤・退勤が記録されます。新しく入った人は、自動で作られます。</div>
+    <div class="qrgrid">${list.map(s => `<div class="qrcard"><div class="qn">${esc(s.name)}</div><img src="${personalQR(s)}" alt="${esc(s.name)}のQR"><button class="mini" onclick="reissueQr(${s.id})">QRを作り直す</button></div>`).join('') || '<div class="sub">在籍中の人がいません</div>'}</div>
+    <div id="qrprint">${list.map(s => `<div class="qrp"><img src="${personalQR(s)}" alt=""><div>${esc(s.name)}</div></div>`).join('')}</div>`;
+}
+function reissueQr(id){
+  const s = staffById(id); if(!s) return;
+  openModal('QRを作り直す', `<p style="margin:0">${esc(s.name)}さんのQRを作り直します。今のQRは使えなくなるので、印刷済みのものも差し替えてください。</p>`, '作り直す', () => {
+    s.qrToken = newToken(); log(`QR作り直し：${s.name}`); commit(); castQrShell(); return true;
+  }, true);
+}
 function iconSetShell(){
   $('ahead').innerHTML = `<div><div style="font-size:11px;letter-spacing:.2em;color:#c9a96e">Members Noble ／ 管理</div><div class="ttl">アイコン表示設定</div></div>`;
   $('abody').innerHTML = `<div class="card" style="max-width:640px">
@@ -1740,7 +1800,7 @@ function addStaff(){
   if(!name){ toast('名前を入れてください', 'warn'); return; }
   if(!/^\d{4}$/.test(pin)){ toast('PINは4桁の数字で入れてください', 'warn'); return; }
   if(db.staff.some(s => s.name === name)){ toast('同じ名前のスタッフがいます', 'warn'); return; }
-  db.staff.push({id:nid(), name, role, pin, active:true, birthday});
+  db.staff.push({id:nid(), name, role, pin, active:true, birthday, qrToken:newToken()});
   log(`スタッフ追加：${name}（${role}）`); commit(); staffShell(); toast(`${name}さんを追加しました`, 'ok');
 }
 function setRole(id, role){ const s = staffById(id); s.role = role; log(`役割変更：${s.name}→${role}`); commit(); }
