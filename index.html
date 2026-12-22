@@ -109,6 +109,8 @@ tr:last-child td{border-bottom:none}
 .dk:disabled{opacity:.5}
 .shcell{cursor:pointer;min-width:120px;vertical-align:top}
 .shcell:hover{background:#faf6ea}
+.shrow{cursor:pointer}
+.shrow:hover td{background:#faf6ea}
 /* 大画面（パソコン・1025px以上）は上の基本設定のまま */
 /* 1280px以上: 管理画面の最大幅を広げる */
 @media (min-width:1280px){#admin{max-width:1280px}}
@@ -477,11 +479,20 @@ function shiftShell(){
     </div>
     <div class="sub">申請中：${pending}件（キャストが出した希望で、まだお店が反映していないもの）。セルを押すと修正と変更履歴を見られます。</div>
     <div style="overflow-x:auto">
-    <table><thead><tr><th>キャスト</th>${days.map(d => `<th>${dayLabel(d)}</th>`).join('')}</tr></thead>
-    <tbody>${casts.map(s => `<tr><td style="font-weight:600;white-space:nowrap">${esc(s.name)}</td>${days.map(d => {
+    <table><thead><tr><th>キャスト</th><th>日付・曜日</th><th>出勤時間</th><th>退勤希望時間</th><th>同伴相手</th><th>状態</th></tr></thead>
+    <tbody>${casts.map(s => days.map((d, i) => {
       const sh = getShift(s.id, d);
-      return `<td class="shcell" onclick="openShiftEdit(${s.id},'${d}')">${sh ? `<div>${shiftCore(sh)}</div>${sh.doban ? `<div style="font-size:12px;color:#8a6a2e">同伴：${esc(sh.doban)}</div>` : ''}${statusTag(sh.status)}` : '<span style="color:#b5b2ba">—</span>'}</td>`;
-    }).join('')}</tr>`).join('') || `<tr><td colspan="8" class="empty">キャストがいません</td></tr>`}</tbody></table>
+      const start = !sh ? '—' : sh.off ? '休み' : (sh.start || '—');
+      const end = !sh || sh.off ? '—' : (sh.end || '—');
+      const name = i === 0 ? `<td rowspan="7" style="font-weight:600;white-space:nowrap;vertical-align:top;border-right:1px solid #ecE9e1">${esc(s.name)}</td>` : '';
+      return `<tr class="shrow" style="${i === 0 ? 'border-top:2px solid #d6d3ca' : ''}" onclick="openShiftEdit(${s.id},'${d}')">${name}
+        <td style="white-space:nowrap">${dayLabel(d)}</td>
+        <td style="${start === '休み' ? 'color:#b64242;font-weight:600' : ''}">${start}</td>
+        <td>${end}</td>
+        <td>${sh && sh.doban ? esc(sh.doban) : '—'}</td>
+        <td>${sh ? statusTag(sh.status) : '<span style="color:#b5b2ba">未入力</span>'}</td>
+      </tr>`;
+    }).join('')).join('') || `<tr><td colspan="6" class="empty">キャストがいません</td></tr>`}</tbody></table>
     </div>`;
 }
 function openShiftEdit(staffId, date){
