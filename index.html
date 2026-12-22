@@ -300,6 +300,23 @@ tr:last-child td{border-bottom:none}
   .tc-nav{width:34px;height:34px;font-size:20px}
   .tc-wk{font-size:8px;letter-spacing:.05em}
 }
+/* 表示の見やすさ重視：名前は通常の表記、週の表は曜日の列 */
+.nbadge-plain{font-size:20px;font-weight:800;color:#f5f1e8}
+.tc-chip{background:#241d30;border:1px solid rgba(201,169,110,.4);color:#f3ead3;border-radius:8px;box-shadow:none;font-size:11px;font-weight:700;padding:3px 6px;text-shadow:none;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.mx-wrap{overflow:auto;max-height:70vh;border-radius:12px;border:1px solid #e2dfd6;background:#fff}
+.mx{border-collapse:separate;border-spacing:0;width:100%;min-width:640px}
+.mx th,.mx td{border-bottom:1px solid #f0ede6;border-right:1px solid #f4f1ea;padding:6px 6px;font-size:13px;text-align:center;white-space:nowrap;background:#fff}
+.mx thead th{position:sticky;top:0;background:#faf9f6;z-index:2;font-size:12px;color:#6e6b73;font-weight:700}
+.mx-h .mx-d{font-size:15px;color:#1d1c20;font-weight:800;margin-top:1px}
+.mx-h.sat{color:#4a6fa5}
+.mx-h.sun{color:#b64242}
+.mx-name{position:sticky;left:0;z-index:1;text-align:left;font-weight:700;color:#1d1c20;min-width:96px;max-width:130px;overflow:hidden;text-overflow:ellipsis}
+thead .mx-name{z-index:3;background:#faf9f6}
+.mx-c{cursor:pointer;min-width:84px;position:relative;color:#1d1c20;font-weight:600}
+.mx-c.on{background:#fbf6ea;color:#7a5a1e}
+.mx-c:hover{background:#f3ecd9}
+.mx-c.pend::after{content:"";position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:#e08a2e}
+.mx-e{color:#d0cdc6}
 /* 大画面（パソコン・1025px以上）は上の基本設定のまま */
 /* 1280px以上: 管理画面の最大幅を広げる */
 @media (min-width:1280px){#admin{max-width:1280px}}
@@ -465,7 +482,7 @@ function renderStaff(){
     if(!st.who){
       const list = db.staff.filter(s => s.active);
       h += `<div><h2>お名前を選んでください</h2><div class="sub">ご自分の名前をタップしてください</div></div>
-        <div class="grid2">` + list.map(s => `<button class="person gbar sty-${barOf(s)}" onclick="pickWho(${s.id})"><span class="av">${esc(s.name.slice(0,1))}</span>${esc(s.name)}</button>`).join('') + `</div>
+        <div class="grid2">` + list.map(s => `<button class="person" onclick="pickWho(${s.id})"><span class="av">${esc(s.name.slice(0,1))}</span>${esc(s.name)}</button>`).join('') + `</div>
         <button class="btn ghostbtn" onclick="closeGate()">QRの画面に戻る</button>`;
     } else {
       h += `<div><h2>${esc(nameOf(st.who))} さん</h2><div class="sub">PIN（4桁）を入力してください</div></div>
@@ -592,7 +609,7 @@ function loggedInHtml(){
   const tabs = [['home','ホーム'],['shift','シフト'],['history','履歴']]
     .map(([k,l]) => `<button class="stab ${tab===k?'on':''}" onclick="openStaffTab('${k}')">${l}</button>`).join('');
   const body = tab === 'shift' ? shiftTabHtml() : (tab === 'history' ? historyHtml() : homeHtml());
-  return `<div class="shello"><div><div class="sub">こんにちは</div><div class="gbar nbadge sty-${barOf(staffById(st.who))}"><span class="gtxt">${esc(nameOf(st.who))} さん</span></div>${awardBarHtml(st.who)}</div>
+  return `<div class="shello"><div><div class="sub">こんにちは</div><div class="nbadge-plain">${esc(nameOf(st.who))} さん</div>${awardBarHtml(st.who)}</div>
       <button class="abtn" style="background:transparent;border-color:#3a3a46;color:#a8a6b0" onclick="logout()">切り替え</button></div>
     <div class="stabs">${tabs}</div>${body}`;
 }
@@ -719,7 +736,7 @@ function shiftCalHtml(){
     const work = db.shifts.filter(x => x.date === key && !x.off && x.start && x.end);
     const casts = work.filter(x => roleOf(x.staffId) === 'キャスト');
     const others = work.length - casts.length;
-    const chips = casts.slice(0,2).map(x => `<span class="gbar tc-chip sty-${barOf(staffById(x.staffId))}"><span class="gtxt">${esc(nameOf(x.staffId))}</span></span>`).join('');
+    const chips = casts.slice(0,2).map(x => `<span class="tc-chip">${esc(nameOf(x.staffId))}</span>`).join('');
     const more = casts.length > 2 ? `<span class="tc-more">他${casts.length-2}名</span>` : '';
     const cls = ['tc-day', work.length ? 'has' : '', key === today ? 'is-today' : '', col === 5 ? 'sat' : '', col === 6 ? 'sun' : ''].join(' ');
     cells.push(`<button class="${cls}" onclick="pickShiftDay('${key}')">
@@ -743,8 +760,16 @@ function shiftShell(){
   const days = [...Array(7)].map((_,i) => addDays(ad.wk, i));
   const casts = db.staff.filter(s => s.active && s.role === 'キャスト');
   const pending = db.shifts.filter(x => days.includes(x.date) && x.status === '申請中').length;
+  const W = ['月','火','水','木','金','土','日'];
   $('ahead').innerHTML = `<div><div style="font-size:11px;letter-spacing:.2em;color:#c9a96e">Members Noble ／ 管理</div><div class="ttl">シフト管理</div></div>
     <div style="display:flex;gap:8px"><button class="abtn" onclick="openImportHistory()">取り込みの履歴</button><button class="abtn dark" onclick="openLineImport()">LINEの文章を読み取る</button></div>`;
+  const head = days.map((d,i) => `<th class="mx-h ${i===5?'sat':''} ${i===6?'sun':''}"><div>${W[i]}</div><div class="mx-d">${+d.slice(8)}</div></th>`).join('');
+  const rows = casts.map(s => `<tr><th class="mx-name">${esc(s.name)}</th>${days.map(d => {
+    const sh = getShift(s.id, d);
+    const txt = sh && !sh.off ? shiftShort(sh) : '';
+    const pend = sh && sh.status === '申請中';
+    return `<td class="mx-c ${txt ? 'on' : ''} ${pend ? 'pend' : ''}" onclick="openShiftEdit(${s.id},'${d}')" title="${sh ? esc(shiftDesc(sh)) : '未入力'}">${txt || '<span class="mx-e">・</span>'}</td>`;
+  }).join('')}</tr>`).join('');
   $('abody').innerHTML = shiftCalHtml() + `
     <div class="toolbar">
       <button class="abtn" onclick="shiftWeekMove(-1)">◀ 前の週</button>
@@ -753,23 +778,9 @@ function shiftShell(){
       <button class="abtn" onclick="ad.wk=mondayOf(Date.now());shiftShell()">今週</button>
       <button class="abtn dark" onclick="approveWeek()">この週の申請を全部反映</button>
     </div>
-    <div class="sub">申請中：${pending}件（キャストが出した希望で、まだお店が反映していないもの）。セルを押すと修正と変更履歴を見られます。</div>
-    <div style="overflow-x:auto">
-    <table class="shlist"><thead><tr><th>キャスト</th><th>日付・曜日</th><th>出勤時間</th><th>退勤希望時間</th><th>同伴相手</th><th>状態</th></tr></thead>
-    <tbody>${casts.map(s => days.map((d, i) => {
-      const sh = getShift(s.id, d);
-      const start = !sh ? '—' : sh.off ? '休み' : (sh.start || '—');
-      const end = !sh || sh.off ? '—' : (sh.end || '—');
-      const name = i === 0 ? `<td rowspan="7" style="font-weight:600;white-space:nowrap;vertical-align:top;border-right:1px solid #ecE9e1">${esc(s.name)}</td>` : '';
-      return `<tr class="shrow" style="${i === 0 ? 'border-top:2px solid #d6d3ca' : ''}" onclick="openShiftEdit(${s.id},'${d}')">${name}
-        <td style="white-space:nowrap">${dayLabel(d)}</td>
-        <td style="${start === '休み' ? 'color:#b64242;font-weight:600' : ''}">${start}</td>
-        <td>${end}</td>
-        <td>${sh && sh.doban ? esc(sh.doban) : '—'}</td>
-        <td>${sh ? statusTag(sh.status) : '<span style="color:#b5b2ba">未入力</span>'}</td>
-      </tr>`;
-    }).join('')).join('') || `<tr><td colspan="6" class="empty">キャストがいません</td></tr>`}</tbody></table>
-    </div>`;
+    <div class="sub">キャスト${casts.length}名 ／ 申請中 ${pending}件（オレンジの点）。マスを押すと、修正と変更履歴を見られます。</div>
+    <div class="mx-wrap"><table class="mx"><thead><tr><th class="mx-name">キャスト</th>${head}</tr></thead>
+      <tbody>${rows || `<tr><td colspan="8" class="empty">キャストがいません</td></tr>`}</tbody></table></div>`;
 }
 function openShiftEdit(staffId, date){
   const sh = getShift(staffId, date);
@@ -1157,7 +1168,7 @@ function staffShell(){
       <td><select class="sel" onchange="setRole(${s.id},this.value)"><option ${s.role==='キャスト'?'selected':''}>キャスト</option><option ${s.role==='スタッフ'?'selected':''}>スタッフ</option></select></td>
       <td>••••<button class="mini" onclick="resetPin(${s.id})">PIN再設定</button></td>
       <td><span class="pill ${s.active?'p-normal':''}" style="${s.active?'':'background:#eee;color:#777'}">${s.active?'在籍':'休止'}</span></td>
-      <td><select class="sel" onchange="setBar(${s.id},this.value)">${BAR_STYLES.map(b => `<option value="${b.id}" ${barOf(s)===b.id?'selected':''}>${b.name}</option>`).join('')}</select> <span class="gbar swatch sty-${barOf(s)}"><span class="gtxt">${esc(s.name)}</span></span> <button class="mini" onclick="openAward(${s.id})">称号を贈る</button>${awardBarHtml(s.id)}</td>
+      <td><select class="sel" onchange="setBar(${s.id},this.value)">${BAR_STYLES.map(b => `<option value="${b.id}" ${barOf(s)===b.id?'selected':''}>${b.name}</option>`).join('')}</select> <b>${esc(s.name)}</b> <button class="mini" onclick="openAward(${s.id})">称号を贈る</button>${awardBarHtml(s.id)}</td>
       <td><button class="mini" onclick="toggleActive(${s.id})">${s.active?'休止にする':'在籍に戻す'}</button></td>
     </tr>`).join('');
 }
