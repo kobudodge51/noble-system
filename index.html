@@ -594,7 +594,7 @@ function renderStaff(){
     h += `<div><h2>店頭のQRを読み取ってください</h2><div class="sub">読み取ると、名前を選ぶ画面が開きます</div></div>
       <div class="qr"><img class="qrbox" data-qr="180" alt="店頭の共通QR"><div class="sub">店頭の共通QR</div></div>
       <button class="btn fill" onclick="camScan()">カメラでQRを読む</button>
-      <button class="btn" onclick="openGate()">QRを読み取る（試作）</button>`;
+`;
   }
   else if(!st.ok){
     if(!st.who){
@@ -621,7 +621,7 @@ function openGate(){ st.gate = true; renderStaff(); }
 function closeGate(){ st = { gate:false, who:null, pin:'', pinErr:false, ok:false, kind:'通常' }; renderStaff(); }
 function pickWho(id){ st.who = id; st.pin = ''; st.pinErr = false; renderStaff(); }
 function backWho(){ st.who = null; st.pin = ''; st.pinErr = false; renderStaff(); }
-function logout(){ unbindDevice(); st = { gate:true, who:null, pin:'', pinErr:false, ok:false, kind:'通常' }; renderStaff(); }
+function logout(){ unbindDevice(); st = { gate:false, who:null, pin:'', pinErr:false, ok:false, kind:'通常' }; renderStaff(); }
 function setKind(k){ st.kind = k; try{ localStorage.setItem(KIND_KEY, k); }catch(e){} renderStaff(); }
 function pressKey(k){
   if(k === 'del'){ st.pin = st.pin.slice(0,-1); st.pinErr = false; renderStaff(); return; }
@@ -690,7 +690,7 @@ function scanPunch(){
 let camStream = null, camTimer = null;
 async function camScan(){
   if(!('BarcodeDetector' in window) || !navigator.mediaDevices){
-    toast('この端末ではカメラ読み取りが使えません。「QRを読み取る（試作）」を使ってください', 'warn'); return;
+    toast('この端末ではカメラでQRを読めません。Chromeなど別のブラウザでお試しください', 'warn'); return;
   }
   try{
     camStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
@@ -707,7 +707,7 @@ async function camScan(){
     };
     loop();
   }catch(e){
-    toast('カメラを開けませんでした。「QRを読み取る（試作）」を使ってください', 'warn');
+    toast('カメラを開けませんでした。カメラの許可を確認してください', 'warn');
   }
 }
 function stopCam(){
