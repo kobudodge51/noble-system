@@ -1022,6 +1022,56 @@ function qrShell(){
     <button class="abtn" onclick="window.print()">印刷する</button></div>`;
 }
 
+/* ===== デモデータ（試すための仮の運用データ。「デモを消す」で元に戻せる） ===== */
+const DEMO_NAMES = ['あいり','みく','ゆうな','のぞみ','ここね','れな','ひなた','まりあ','かのん','さくら','はると','ゆい','あやか','みれい','りお','すず','ももか','さな','ちひろ','えま','るい','なぎさ','ひまり','あかね','ことは','ゆず','みお','かれん','ななせ','しおり','ありす','あんり','ことね','まほ','はな','ゆきの','みなみ','りこ','あずさ','ちさと','ほのか','まゆ','そら','りな','ゆりか','えりな','まき','ひより','みさき','しずく'];
+const DEMO_STAFF = ['デモ・副店長','デモ・ボーイ'];
+const DEMO_COUNT = [8,10,7,8,15,18,0];   // 月〜日のキャスト出勤人数（日は休み）
+const DEMO_DOBAN = ['はるか','ゆい','みお','ななせ'];
+function ensureArrays(){ db.staff=db.staff||[]; db.shifts=db.shifts||[]; db.records=db.records||[]; db.logs=db.logs||[]; }
+function seedDemo(){
+  ensureArrays();
+  if(db.staff.some(s => s.demo)){ toast('デモデータはすでに入っています', 'warn'); return; }
+  const casts = DEMO_NAMES.map(n => ({id:nid(), name:n, role:'キャスト', pin:DEMO_PIN, active:true, demo:true}));
+  const staffs = DEMO_STAFF.map(n => ({id:nid(), name:n, role:'スタッフ', pin:DEMO_PIN, active:true, demo:true}));
+  db.staff.push(...casts, ...staffs);
+  const base = mondayOf(Date.now());
+  const starts = ['19:00','19:30','20:00','20:30','21:00'], ends = ['24:00','24:30','23:30'];
+  for(let w = 0; w < 4; w++){
+    for(let d = 0; d < 7; d++){
+      const date = addDays(base, w*7 + d);
+      const n = DEMO_COUNT[d];
+      for(let j = 0; j < n; j++){
+        const c = casts[(j + d*7 + w*3) % casts.length];
+        db.shifts.push({id:nid(), staffId:c.id, date, off:false,
+          start:starts[(j+d) % starts.length], end:ends[(j+w) % ends.length],
+          doban: j % 4 === 0 ? DEMO_DOBAN[(j+d) % DEMO_DOBAN.length] : '',
+          status: (w === 0 && d < 4) ? '反映済' : '申請中', history:[], demo:true});
+      }
+      if(n > 0) db.shifts.push({id:nid(), staffId:staffs[d % 2].id, date, off:false, start:'19:00', end:'24:00', doban:'', status:'反映済', history:[], demo:true});
+    }
+  }
+  // 今日の打刻（出勤中・退勤済み）
+  const now = Date.now();
+  casts.slice(0, 10).forEach((c, j) => db.records.push({id:nid(), staffId:c.id, kind: j % 3 === 0 ? '同伴' : '通常',
+    inAt: now - (60 + j*9)*60000, outAt: j < 6 ? null : now - (10 + j)*60000, source: j % 4 === 0 ? '手入力' : 'QR', memo:'', edited:false, demo:true}));
+  db.records.push({id:nid(), staffId:staffs[0].id, kind:'通常', inAt: now - 120*60000, outAt:null, source:'QR', memo:'', edited:false, demo:true});
+  log('デモデータを入れました（キャスト50名・スタッフ2名・シフト4週分・打刻）');
+  commit();
+  ad.wk = base; toast('デモデータを入れました', 'ok');
+  setAdminView('shift');
+}
+function unseedDemo(){
+  ensureArrays();
+  if(!db.staff.some(s => s.demo)){ toast('消すデモデータはありません', 'warn'); return; }
+  openModal('デモデータを消す', `<p style="margin:0">デモ用のキャスト・スタッフ・シフト・打刻を消します。本番の記録は消えません。</p>`, '消す', () => {
+    db.staff = db.staff.filter(s => !s.demo);
+    db.shifts = db.shifts.filter(x => !x.demo);
+    db.records = db.records.filter(r => !r.demo);
+    log('デモデータを消しました'); commit();
+    toast('デモデータを消しました', 'ok'); setAdminView('staff'); return true;
+  }, true);
+}
+
 let ad = { view:'list', date: dayKey(Date.now()), q:'', kind:'すべて', status:'すべて', wk: mondayOf(Date.now()) };
 
 function setAdminView(v){ ad.view = v; renderAdmin(); }
@@ -1161,6 +1211,7 @@ function staffShell(){
         <div><button class="abtn dark" onclick="addStaff()">追加</button></div>
       </div>
     </div>
+    <div class="toolbar" style="margin-bottom:12px"><button class="abtn dark" onclick="seedDemo()">デモデータを入れる</button><button class="abtn danger" onclick="unseedDemo()">デモを消す</button><span class="sub">試すための仮のデータです（キャスト50名など）。「デモを消す」で元に戻せます。</span></div>
     <table><thead><tr><th>名前</th><th>役割</th><th>PIN</th><th>在籍</th><th>バー・称号</th><th>操作</th></tr></thead><tbody id="stbl"></tbody></table>`;
   $('stbl').innerHTML = db.staff.map(s => `
     <tr>
