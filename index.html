@@ -125,6 +125,14 @@ tr:last-child td{border-bottom:none}
 .shcell:hover{background:#faf6ea}
 .shrow{cursor:pointer}
 .shrow:hover td{background:#faf6ea}
+.shlist th,.shlist td{padding:4px 10px;line-height:1.25}
+.lrow{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid #ecE9e1}
+.lrow:last-child{border-bottom:none}
+.lraw{font-size:14px;font-weight:600;word-break:break-all}
+.rs{font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;min-width:64px;text-align:center;flex:none}
+.rs-ok{background:#e4f1ea;color:#2e7d4f}
+.rs-same{background:#eeece6;color:#55525a}
+.rs-ng{background:#f8e3e3;color:#b64242}
 /* 大画面（パソコン・1025px以上）は上の基本設定のまま */
 /* 1280px以上: 管理画面の最大幅を広げる */
 @media (min-width:1280px){#admin{max-width:1280px}}
@@ -246,6 +254,7 @@ function save(){ try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){}
 let db = load() || seed();
 if(!db.shopQR) db.shopQR = 'NOBLE-SHOP-01';
 if(!db.shifts) db.shifts = [];
+if(!db.imports) db.imports = [];
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -506,7 +515,7 @@ function shiftShell(){
   const casts = db.staff.filter(s => s.active && s.role === 'キャスト');
   const pending = db.shifts.filter(x => days.includes(x.date) && x.status === '申請中').length;
   $('ahead').innerHTML = `<div><div style="font-size:11px;letter-spacing:.2em;color:#c9a96e">Members Noble ／ 管理</div><div class="ttl">シフト管理</div></div>
-    <div><button class="abtn dark" onclick="openLineImport()">LINEの文章から入れる</button></div>`;
+    <div style="display:flex;gap:8px"><button class="abtn" onclick="openImportHistory()">取り込みの履歴</button><button class="abtn dark" onclick="openLineImport()">LINEの文章を読み取る</button></div>`;
   $('abody').innerHTML = `
     <div class="toolbar">
       <button class="abtn" onclick="shiftWeekMove(-1)">◀ 前の週</button>
@@ -517,7 +526,7 @@ function shiftShell(){
     </div>
     <div class="sub">申請中：${pending}件（キャストが出した希望で、まだお店が反映していないもの）。セルを押すと修正と変更履歴を見られます。</div>
     <div style="overflow-x:auto">
-    <table><thead><tr><th>キャスト</th><th>日付・曜日</th><th>出勤時間</th><th>退勤希望時間</th><th>同伴相手</th><th>状態</th></tr></thead>
+    <table class="shlist"><thead><tr><th>キャスト</th><th>日付・曜日</th><th>出勤時間</th><th>退勤希望時間</th><th>同伴相手</th><th>状態</th></tr></thead>
     <tbody>${casts.map(s => days.map((d, i) => {
       const sh = getShift(s.id, d);
       const start = !sh ? '—' : sh.off ? '休み' : (sh.start || '—');
@@ -566,59 +575,142 @@ function approveWeek(){
   });
 }
 
-// ---- LINEの文章を読み取る（形式A：12/23(水) 出勤 21-24） ----
+// ---- LINEの文章を読み取る（書き方の違いに強い。1行ずつ反映結果を表示。取り込みの履歴を残す） ----
 function yearFor(m){ const now = new Date(); let y = now.getFullYear(); if(m < now.getMonth()+1-6) y++; return y; }
+const TIME_TOK = '(\\d{1,2})(?:[:：時]\\s*(\\d{1,2})?\\s*分?|\\.(\\d))?\\s*(半)?';
+const TIME_SEP = '\\s*(?:[-〜~～ー―]|から|至)\\s*';
+const TIME_RANGE = new RegExp(TIME_TOK + TIME_SEP + TIME_TOK);
+function normLine(s){
+  return s.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/[Ａ-Ｚａ-ｚ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/／/g,'/').replace(/：/g,':').replace(/．/g,'.').replace(/－/g,'-')
+    .replace(/^[\s・•●■◆▶＊*\-]+/, '');
+}
+// 日付：2026/12/23・12/23・12月23日・23日・行頭の23（月は表示中の週から探す）
+function findDate(n){
+  let m;
+  if((m = n.match(/(\d{4})[\/年](\d{1,2})[\/月](\d{1,2})日?/))) return {date:`${m[1]}-${pad2(+m[2])}-${pad2(+m[3])}`, rest:n.slice(m.index + m[0].length)};
+  if((m = n.match(/(\d{1,2})\s*[\/月]\s*(\d{1,2})日?/))){
+    const mo = +m[1], dd = +m[2];
+    return {date:`${yearFor(mo)}-${pad2(mo)}-${pad2(dd)}`, rest:n.slice(m.index + m[0].length)};
+  }
+  if((m = n.match(/(\d{1,2})日/))) return {day:+m[1], rest:n.slice(m.index + m[0].length)};
+  if((m = n.match(/^\s*(\d{1,2})(?![\d:.時])/))) return {day:+m[1], rest:n.slice(m[0].length)};
+  return null;
+}
+function parseTimes(rest){
+  const m = rest.match(TIME_RANGE);
+  if(!m) return null;
+  const hm = (h, mm, frac, half) => {
+    const min = (mm != null && mm !== '') ? +mm : ((half || frac === '5') ? 30 : 0);
+    return pad2(+h) + ':' + pad2(min);
+  };
+  return {start: hm(m[1], m[2], m[3], m[4]), end: hm(m[5], m[6], m[7], m[8])};
+}
+function parseDoban(rest){
+  if(/同伴なし|同伴無し/.test(rest)) return '';
+  let m = rest.match(/([^\s\d\/:,、]+)\s*と同伴/);
+  if(m) return m[1];
+  const tail = rest.replace(TIME_RANGE, ' ');
+  m = tail.match(/同伴[:\s]*(.*)$/);
+  if(m) return m[1].trim() || '未記入';
+  return '';
+}
+function parseShiftLine(raw){
+  const n = normLine(raw);
+  const d = findDate(n);
+  if(!d) return {ok:false, reason:'日付が読めません'};
+  let date = d.date;
+  if(!date){
+    const base = parseKey(ad.wk);
+    let found = null;
+    for(let k = 0; k < 63 && !found; k++){ const x = new Date(base); x.setDate(base.getDate() + k); if(x.getDate() === d.day) found = x; }
+    if(!found) return {ok:false, reason:`${d.day}日が、表示中の週の近くにありません`};
+    date = dayKey(found.getTime());
+  }
+  const rest = d.rest;
+  const doban = parseDoban(rest);
+  if(/休|オフ|off/i.test(rest)) return {ok:true, raw, date, off:true, start:'', end:'', doban:''};
+  const t = parseTimes(rest);
+  if(!t) return {ok:false, raw, reason:'出勤・退勤の時間が読めません'};
+  if(toMin(t.end) <= toMin(t.start)) return {ok:false, raw, reason:'退勤が出勤より前になっています'};
+  return {ok:true, raw, date, off:false, start:t.start, end:t.end, doban};
+}
 function parseShiftLines(text){
-  const items = [], bad = [];
-  text.split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach(line => {
-    const n = line.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/／/g,'/').replace(/：/g,':');
-    let date, rest;
-    const sl = n.match(/(\d{1,2})\/(\d{1,2})/);
-    if(sl){
-      const mo = +sl[1], dd = +sl[2];
-      date = `${yearFor(mo)}-${pad2(mo)}-${pad2(dd)}`;
-      rest = n.slice(sl.index + sl[0].length);
-    } else {
-      // 日付だけ（例：23　21-24）→ 表示中の週から、その日にちを探す
-      const dayOnly = n.match(/^\s*(\d{1,2})(?!\d)/);
-      if(!dayOnly){ bad.push(line); return; }
-      const dd = +dayOnly[1];
-      const base = parseKey(ad.wk);
-      let found = null;
-      for(let k = 0; k < 63 && !found; k++){ const d = new Date(base); d.setDate(base.getDate() + k); if(d.getDate() === dd) found = d; }
-      if(!found){ bad.push(line); return; }
-      date = dayKey(found.getTime());
-      rest = n.slice(dayOnly[0].length);
-    }
-    const dban = rest.match(/同伴\s*(.*)$/);
-    const doban = dban ? (dban[1].trim() || '未記入') : '';
-    if(/休/.test(rest)){ items.push({date, off:true, start:'', end:'', doban:''}); return; }
-    const tm = rest.match(/(\d{1,2})(?::(\d{2})|\.(\d))?\s*[-〜~～ー－]\s*(\d{1,2})(?::(\d{2})|\.(\d))?/);
-    if(!tm){ bad.push(line); return; }
-    const hm = (h, mm, frac) => pad2(+h) + ':' + pad2(mm != null ? +mm : (frac === '5' ? 30 : 0));
-    const start = hm(tm[1], tm[2], tm[3]), end = hm(tm[4], tm[5], tm[6]);
-    if(toMin(end) <= toMin(start)){ bad.push(line); return; }
-    items.push({date, off:false, start, end, doban});
+  return text.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(line => {
+    const r = parseShiftLine(line);
+    return r.ok ? r : Object.assign({raw:line}, r);
   });
-  return {items, bad};
+}
+const itemDesc = it => it.off ? '休み' : `${it.start}〜${it.end}` + (it.doban ? '　同伴：' + it.doban : '');
+// 各行が「反映」「変更なし」「読めない」のどれになるかを、今のシフトと比べて決める
+function lineResults(staffId, lines){
+  return lines.map(l => {
+    if(!l.ok) return Object.assign({}, l, {result:'読めない', detail:l.reason});
+    const sh = getShift(staffId, l.date);
+    const same = !!sh && sh.status === '反映済' && sh.off === l.off
+      && (l.off || (sh.start === l.start && sh.end === l.end))
+      && (sh.doban || '') === (l.doban || '');
+    if(same) return Object.assign({}, l, {result:'変更なし', detail:`${dayLabel(l.date)}：すでに同じ内容で反映済みです`});
+    const before = sh ? shiftDesc(sh) : '（未入力）';
+    return Object.assign({}, l, {result:'反映', detail:`${dayLabel(l.date)}：${before} → ${itemDesc(l)} ［反映済］`});
+  });
+}
+const rsClass = r => r === '反映' ? 'rs-ok' : (r === '変更なし' ? 'rs-same' : 'rs-ng');
+function lineRowsHtml(rows){
+  return rows.map(r => `<div class="lrow"><span class="rs ${rsClass(r.result)}">${esc(r.result)}</span><div style="min-width:0"><div class="lraw">${esc(r.raw)}</div><div class="sub">${esc(r.detail)}</div></div></div>`).join('');
+}
+function showLinePreview(staffId, rows, done){
+  const cnt = {ok: rows.filter(r => r.result === '反映').length, same: rows.filter(r => r.result === '変更なし').length, ng: rows.filter(r => r.result === '読めない').length};
+  $('mT').textContent = done ? 'LINE取り込みの結果' : 'LINE取り込みの確認';
+  $('mB').innerHTML = `<div class="sub">${esc(nameOf(staffId))}さんのシフト：反映 ${cnt.ok}件 ／ 変更なし ${cnt.same}件 ／ 読めない ${cnt.ng}件</div>
+    <div class="card" style="padding:4px 12px;max-height:50vh;overflow:auto">${lineRowsHtml(rows)}</div>
+    <div class="sub">${done ? '「反映」の行は入りました。「読めない」の行は入っていません。取り込みの履歴は「取り込みの履歴」から見られます。' : '「反映」の行だけ入ります。「読めない」の行は入りません。書き方を直す場合は「戻る」で直してください。'}</div>`;
+  const ok = $('mOk');
+  ok.className = 'abtn dark';
+  if(done || !cnt.ok){
+    ok.textContent = done ? '閉じる' : '閉じる';
+    ok.onclick = () => closeModal();
+  } else {
+    ok.textContent = `${cnt.ok}件を反映する`;
+    ok.onclick = () => applyLineRows(staffId, rows);
+  }
+}
+function applyLineRows(staffId, rows){
+  const by = '管理者（LINE取り込み）';
+  rows.forEach(r => { if(r.result === '反映') writeShift(staffId, r.date, {off:r.off, start:r.start, end:r.end, doban:r.doban, status:'反映済'}, by); });
+  db.imports.unshift({t:Date.now(), by, staff:nameOf(staffId), lines: rows.map(r => ({raw:r.raw, result:r.result, detail:r.detail}))});
+  db.imports = db.imports.slice(0, 100);
+  commit();
+  const first = rows.find(r => r.result === '反映');
+  if(first) ad.wk = mondayOf(parseKey(first.date).getTime());
+  shiftShell();
+  showLinePreview(staffId, rows, true);
 }
 function openLineImport(){
   const casts = db.staff.filter(s => s.active && s.role === 'キャスト');
   if(!casts.length){ toast('キャストが登録されていません', 'warn'); return; }
   const body = `<div class="fgrid">
       <div class="full"><label class="lbl">誰のシフトか</label><select id="m-who">${casts.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></div>
-      <div class="full"><label class="lbl">LINEの文章（1行に1日分）</label><textarea id="m-line" rows="9" style="width:100%;border:1px solid #d6d3ca;border-radius:8px;padding:8px;font:inherit" placeholder="23 21-24&#10;24 19.5-24.5 同伴 はるか&#10;26 休み"></textarea></div>
+      <div class="full"><label class="lbl">LINEの文章（1行に1日分）</label><textarea id="m-line" rows="9" style="width:100%;border:1px solid #d6d3ca;border-radius:8px;padding:8px;font:inherit" placeholder="23 21-24&#10;24 19.5-24.5 同伴 はるか&#10;26 休み&#10;12/27(日) 出勤 18:30〜23:30"></textarea></div>
     </div>
-    <div class="sub">日付だけでも入ります。例：23 21-24 ／ 24 19.5-24.5 同伴 はるか ／ 26 休み（12/23(水) のように書いても入ります）。日付の月は、表示中の週から探します。</div>`;
-  openModal('LINEの文章から入れる', body, '入れる', () => {
-    const {items, bad} = parseShiftLines($('m-line').value);
-    if(!items.length) return '読み取れる行がありません（例：12/23(水) 出勤 21-24）';
+    <div class="sub">いろいろな書き方で読み取ります。例：23 21-24 ／ 24 19.5-24.5 同伴 はるか ／ 12/26(土) 休み ／ 12月27日 18時半〜23時半。次の画面で、1行ずつ結果を確認してから反映します。</div>`;
+  openModal('LINEの文章を読み取る', body, '読み取る', () => {
+    const lines = parseShiftLines($('m-line').value);
+    if(!lines.length) return '文章が空です';
     const staffId = +$('m-who').value;
-    items.forEach(it => writeShift(staffId, it.date, {off:it.off, start:it.start, end:it.end, doban:it.doban, status:'反映済'}, '管理者（LINE貼り付け）'));
-    toast(`${items.length}日分を入れました${bad.length ? '。読み取れなかった行：' + bad.length + '件' : ''}`, bad.length ? 'warn' : 'ok');
-    ad.wk = mondayOf(parseKey(items[0].date).getTime());
-    shiftShell(); return true;
+    showLinePreview(staffId, lineResults(staffId, lines), false);
   });
+}
+function openImportHistory(){
+  const list = db.imports.length
+    ? db.imports.map(h => `<div class="card" style="margin-bottom:10px;padding:10px 12px">
+        <div class="sub">${stamp(h.t)}　${esc(h.by)}　対象：${esc(h.staff)}</div>
+        ${lineRowsHtml(h.lines)}</div>`).join('')
+    : '<div class="sub">まだ取り込みの履歴はありません</div>';
+  $('mT').textContent = 'LINE取り込みの履歴';
+  $('mB').innerHTML = `<div style="max-height:60vh;overflow:auto">${list}</div>`;
+  const ok = $('mOk'); ok.textContent = '閉じる'; ok.className = 'abtn dark'; ok.onclick = () => closeModal();
 }
 
 let ad = { view:'list', date: dayKey(Date.now()), q:'', kind:'すべて', status:'すべて', wk: mondayOf(Date.now()) };
