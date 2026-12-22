@@ -317,6 +317,10 @@ thead .mx-name{z-index:3;background:#faf9f6}
 .mx-c:hover{background:#f3ecd9}
 .mx-c.pend::after{content:"";position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:#e08a2e}
 .mx-e{color:#d0cdc6}
+.st{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#eef0f3;color:#55525c}
+.st.pend{background:#fdf0e0;color:#a2560f}
+.st.done{background:#e6f4ea;color:#1f6b3a}
+.mx.day td{text-align:left}
 /* 大画面（パソコン・1025px以上）は上の基本設定のまま */
 /* 1280px以上: 管理画面の最大幅を広げる */
 @media (min-width:1280px){#admin{max-width:1280px}}
@@ -718,7 +722,28 @@ function historyHtml(){
 // ---- 管理者画面のシフト管理 ----
 // シフト管理の上のカレンダー：各日の出勤人数（数字＝キャスト、（）内＝スタッフ）
 function shiftCalMove(n){ ad.smonth = addMonth(ad.smonth || ad.wk.slice(0,7), n); shiftShell(); }
-function pickShiftDay(key){ ad.wk = mondayOf(parseKey(key).getTime()); shiftShell(); }
+function pickShiftDay(key){
+  const list = db.shifts.filter(x => x.date === key && !x.off && x.start && x.end)
+    .sort((a,b) => (staffById(a.staffId)||{}).role === 'キャスト' ? -1 : 1)
+    .sort((a,b) => (a.start > b.start ? 1 : -1));
+  const off = db.shifts.filter(x => x.date === key && x.off);
+  const [y,m,d] = key.split('-').map(Number);
+  const W = ['日','月','火','水','木','金','土'][new Date(y, m-1, d).getDay()];
+  const rowsHtml = list.map(x => {
+    const role = (staffById(x.staffId)||{}).role || '';
+    return `<tr>
+      <td><b>${esc(nameOf(x.staffId))}</b> <span class="mx-e" style="font-size:11px">${role}</span></td>
+      <td>${fmtShort(x.start)} - ${fmtShort(x.end)}</td>
+      <td>${x.doban ? esc(x.doban) : '<span class="mx-e">―</span>'}</td>
+      <td><span class="st ${x.status === '申請中' ? 'pend' : 'done'}">${x.status}</span></td>
+      <td><button class="abtn" onclick="openShiftEdit(${x.staffId},'${key}')">修正</button></td></tr>`;
+  }).join('');
+  const body = `
+    <div class="sub" style="margin-bottom:8px">キャスト${list.filter(x => (staffById(x.staffId)||{}).role==='キャスト').length}名 ／ スタッフ${list.filter(x => (staffById(x.staffId)||{}).role==='スタッフ').length}名${off.length ? ' ／ 休み ' + off.length + '名' : ''}</div>
+    <div class="mx-wrap" style="max-height:52vh"><table class="mx day"><thead><tr><th class="mx-name">名前</th><th>出勤</th><th>同伴</th><th>状態</th><th></th></tr></thead>
+    <tbody>${rowsHtml || '<tr><td colspan="5" class="empty">この日の出勤はありません</td></tr>'}</tbody></table></div>`;
+  openModal(`${m}月${d}日（${W}）の出勤`, body, '閉じる', () => true);
+}
 function shiftCalHtml(){
   const ym = ad.smonth || ad.wk.slice(0,7);
   const [y,m] = ym.split('-').map(Number);
