@@ -446,6 +446,15 @@ thead .mx-name{z-index:3;background:#faf9f6}
 @media (max-width:1024px){.span5,.span6,.span7{grid-column:span 12}.qa{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:700px){.hero{grid-template-columns:1fr;padding:18px}.hero .date{font-size:22px}.hn .v{font-size:26px}.hbars,.wbars{height:150px;gap:5px}.qa{grid-template-columns:repeat(2,1fr)}}
 
+/* 読み取り結果の表示 */
+.flash{position:fixed;inset:0;z-index:999;display:grid;place-content:center;justify-items:center;gap:12px;background:rgba(14,15,18,.94);color:#f5f1e8;text-align:center;padding:24px;animation:fin .2s ease}
+.flash.out{opacity:0;transition:opacity .5s}
+.flash .fl-mark{width:112px;height:112px;border-radius:50%;display:grid;place-items:center;font-size:60px;font-weight:800;background:linear-gradient(135deg,#f5d28a,#b8914f);color:#1d1c20;box-shadow:0 0 50px rgba(245,200,105,.5)}
+.flash.warn .fl-mark{background:linear-gradient(135deg,#f0a0a0,#c0392b);color:#fff}
+.flash .fl-t{font-size:30px;font-weight:800}
+.flash .fl-s{font-size:16px;color:#d8d3c8}
+@keyframes fin{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+
 /* アイコン */
 .sico{width:28px;height:28px;border-radius:50%;overflow:hidden;display:inline-grid;place-items:center;flex-shrink:0;background:linear-gradient(135deg,#2a2233,#c9a96e);color:#fff;font-weight:800;font-size:13px;vertical-align:middle}
 .sico img,.av img{width:100%;height:100%;object-fit:cover;display:block}
@@ -608,15 +617,15 @@ function openGate(){ st.gate = true; renderStaff(); }
 function closeGate(){ st = { gate:false, who:null, pin:'', pinErr:false, ok:false, kind:'通常' }; renderStaff(); }
 function pickWho(id){ st.who = id; st.pin = ''; st.pinErr = false; renderStaff(); }
 function backWho(){ st.who = null; st.pin = ''; st.pinErr = false; renderStaff(); }
-function logout(){ st = { gate:true, who:null, pin:'', pinErr:false, ok:false, kind:'通常' }; renderStaff(); }
-function setKind(k){ st.kind = k; renderStaff(); }
+function logout(){ unbindDevice(); st = { gate:true, who:null, pin:'', pinErr:false, ok:false, kind:'通常' }; renderStaff(); }
+function setKind(k){ st.kind = k; try{ localStorage.setItem(KIND_KEY, k); }catch(e){} renderStaff(); }
 function pressKey(k){
   if(k === 'del'){ st.pin = st.pin.slice(0,-1); st.pinErr = false; renderStaff(); return; }
   if(st.pin.length >= 4) return;
   st.pin += k; st.pinErr = false;
   if(st.pin.length === 4){
     const s = staffById(st.who);
-    if(s && st.pin === s.pin){ st.ok = true; st.pin = ''; st.kind = '通常'; log(`${s.name}：PINで本人確認`); commit(); }
+    if(s && st.pin === s.pin){ st.ok = true; st.pin = ''; st.kind = deviceKind(); bindDevice(s.id); log(`${s.name}：PINで本人確認（この端末を登録）`); commit(); }
     else { st.pinErr = true; st.pin = ''; }
   }
   renderStaff();
@@ -639,6 +648,41 @@ function clockOut(){
   renderStaff(); renderAdminIfOpen();
 }
 
+/* ===== 読み取りで出勤・退勤（この端末に登録した人） ===== */
+const DEV_KEY = 'noble-device-staff', KIND_KEY = 'noble-device-kind';
+const lastScanT = {};
+function bindDevice(id){ try{ localStorage.setItem(DEV_KEY, String(id)); }catch(e){} }
+function unbindDevice(){ try{ localStorage.removeItem(DEV_KEY); }catch(e){} }
+function deviceStaff(){ const id = +(localStorage.getItem(DEV_KEY) || 0); const s = id && staffById(id); return (s && s.active) ? id : null; }
+function deviceKind(){ try{ return localStorage.getItem(KIND_KEY) || '通常'; }catch(e){ return '通常'; } }
+function showFlash(title, sub, ok){
+  const el = document.createElement('div');
+  el.className = 'flash ' + (ok ? 'ok' : 'warn');
+  el.innerHTML = `<div class="fl-mark">${ok ? '✓' : '!'}</div><div class="fl-t">${esc(title)}</div><div class="fl-s">${esc(sub)}</div>`;
+  document.body.appendChild(el);
+  setTimeout(() => el.classList.add('out'), 2200);
+  setTimeout(() => el.remove(), 2800);
+}
+function scanPunch(){
+  const id = deviceStaff();
+  if(!id){ openGate(); toast('名前を選んで、PINで入ってください（この端末が登録されます）', 'warn'); return; }
+  const s = staffById(id);
+  if(lastScanT[id] && Date.now() - lastScanT[id] < 60000){ showFlash('少し待ってください', '続けて読み取らないでください', false); return; }
+  lastScanT[id] = Date.now();
+  const open = openRecordOf(id);
+  if(open){
+    open.outAt = Date.now();
+    log(`${s.name}：退勤（拘束 ${fmtMin(durMin(open.inAt, open.outAt))}・QR）`); commit();
+    showFlash(`${s.name}さん、退勤`, `拘束 ${fmtMin(durMin(open.inAt, open.outAt))} ／ ${hmOf(open.outAt)}`, true);
+  } else {
+    const kind = deviceKind();
+    db.records.push({id:nid(), staffId:id, kind, inAt:Date.now(), outAt:null, source:'QR', memo:'', edited:false});
+    log(`${s.name}：出勤（${kind}・QR）`); commit();
+    showFlash(`${s.name}さん、出勤`, `${kind} ／ ${hmOf(Date.now())}`, true);
+  }
+  renderStaff(); renderAdminIfOpen();
+}
+
 let camStream = null, camTimer = null;
 async function camScan(){
   if(!('BarcodeDetector' in window) || !navigator.mediaDevices){
@@ -653,7 +697,7 @@ async function camScan(){
       if(!$('camWrap').classList.contains('show')) return;
       try{
         const codes = await det.detect(v);
-        if(codes.some(c => c.rawValue === db.shopQR)){ stopCam(); openGate(); toast('QRを読み取りました', 'ok'); return; }
+        if(codes.some(c => c.rawValue === db.shopQR)){ stopCam(); scanPunch(); return; }
       }catch(e){}
       camTimer = setTimeout(loop, 300);
     };
