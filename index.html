@@ -759,12 +759,44 @@ function openStaffTab(t){ st.tab = t; renderStaff(); }
 function calMove(n){ st.month = addMonth(st.month || dayKey(Date.now()).slice(0,7), n); renderStaff(); }
 function loggedInHtml(){
   const tab = st.tab || 'home';
-  const tabs = [['home','ホーム'],['shift','シフト'],['history','履歴']]
+  const tabs = [['home','ホーム'],['shift','シフト'],['history','履歴'],['me','個人設定']]
     .map(([k,l]) => `<button class="stab ${tab===k?'on':''}" onclick="openStaffTab('${k}')">${l}</button>`).join('');
-  const body = tab === 'shift' ? shiftTabHtml() : (tab === 'history' ? historyHtml() : homeHtml());
+  const body = tab === 'shift' ? shiftTabHtml() : tab === 'history' ? historyHtml() : tab === 'me' ? meHtml() : homeHtml();
   return `<div class="shello"><div><div class="sub">こんにちは</div><div class="nbadge-plain">${esc(nameOf(st.who))} さん</div>${awardBarHtml(st.who)}</div>
       <button class="abtn" style="background:transparent;border-color:#3a3a46;color:#a8a6b0" onclick="logout()">切り替え</button></div>
     <div class="stabs">${tabs}</div>${body}`;
+}
+/* 個人設定（本人がアイコンを選ぶ。管理者はスタッフ管理から変更できる） */
+function meHtml(){
+  const s = staffById(st.who); if(!s) return '';
+  return `<div class="card" style="margin-top:12px">
+    <div class="hd">アイコン</div>
+    <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+      <span class="sico" id="icoPrev" style="width:96px;height:96px;font-size:36px">${iconInner(s,null)}</span>
+      <div style="display:grid;gap:10px;flex:1;min-width:180px">
+        <input type="file" accept="image/*" id="icoFile" onchange="pickIconFile(this)">
+        <div class="sub">四角く切り抜いて、128pxに縮めて保存します。</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn fill" onclick="saveOwnIcon(${s.id})">アイコンを保存</button>
+          ${s.icon ? `<button class="btn" onclick="clearOwnIcon(${s.id})">アイコンを消す</button>` : ''}
+        </div>
+      </div>
+    </div>
+    <div class="sub" style="margin-top:12px">ここで選んだアイコンは、スタッフ画面と管理画面に出ます（どこに出すかは管理者が決めます）。</div>
+  </div>`;
+}
+function saveOwnIcon(id){
+  const s = staffById(id); if(!s) return;
+  if(!iconPending){ toast('画像を選んでください', 'warn'); return; }
+  s.icon = iconPending; iconPending = null;
+  log(`アイコン設定：${s.name}（本人）`); commit();
+  toast('アイコンを保存しました', 'ok'); renderStaff();
+}
+function clearOwnIcon(id){
+  const s = staffById(id); if(!s) return;
+  s.icon = null; iconPending = null;
+  log(`アイコン削除：${s.name}（本人）`); commit();
+  toast('アイコンを消しました', 'ok'); renderStaff();
 }
 function homeHtml(){
   const who = st.who, now = Date.now(), today = dayKey(now);
