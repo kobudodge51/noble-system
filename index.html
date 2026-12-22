@@ -1031,6 +1031,7 @@ function ensureArrays(){ db.staff=db.staff||[]; db.shifts=db.shifts||[]; db.reco
 function seedDemo(){
   ensureArrays();
   if(db.staff.some(s => s.demo)){ toast('デモデータはすでに入っています', 'warn'); return; }
+  db.staff.forEach(s => { if(s.role==='キャスト' && s.active && !s.demo){ s.active=false; s.hiddenByDemo=true; } });
   const casts = DEMO_NAMES.map(n => ({id:nid(), name:n, role:'キャスト', pin:DEMO_PIN, active:true, demo:true}));
   const staffs = DEMO_STAFF.map(n => ({id:nid(), name:n, role:'スタッフ', pin:DEMO_PIN, active:true, demo:true}));
   db.staff.push(...casts, ...staffs);
@@ -1064,6 +1065,7 @@ function unseedDemo(){
   ensureArrays();
   if(!db.staff.some(s => s.demo)){ toast('消すデモデータはありません', 'warn'); return; }
   openModal('デモデータを消す', `<p style="margin:0">デモ用のキャスト・スタッフ・シフト・打刻を消します。本番の記録は消えません。</p>`, '消す', () => {
+    db.staff.forEach(s => { if(s.hiddenByDemo){ s.active=true; delete s.hiddenByDemo; } });
     db.staff = db.staff.filter(s => !s.demo);
     db.shifts = db.shifts.filter(x => !x.demo);
     db.records = db.records.filter(r => !r.demo);
