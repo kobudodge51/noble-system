@@ -584,6 +584,39 @@ input[type=date]{min-height:44px;font-size:16px;padding:8px 12px;cursor:pointer;
   .person .av{width:28px;height:28px;font-size:12px}
   .person.glossy,.person.gbar{height:auto;min-height:64px}
 }
+.bd{background:#fff;border-radius:18px;padding:18px;box-shadow:0 2px 12px rgba(40,30,20,.06);margin-bottom:14px;color:#1d1c20}
+.bd-kick{font-size:11px;letter-spacing:.2em;color:#ff5a2a;font-weight:800}
+.bd-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.bd-title{font-size:26px;font-weight:800;margin-top:2px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.bd-sub{font-size:13px;color:#8a8790;font-weight:600}
+.bd-pill-st{font-size:13px;font-weight:800;padding:6px 12px;border-radius:999px;background:#fff1ea;color:#ff5a2a}
+.bd-pill-st.open{background:#e4f6ea;color:#2e7d4f}
+.bd-pill-st.closed{background:#eeeeee;color:#666}
+.bd-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.bd-stat{background:#fff;border:1px solid #efe9e2;border-radius:16px;padding:14px 16px}
+.bd-stat .k{font-size:13px;color:#6e6b73;font-weight:700}
+.bd-stat .v{font-size:30px;font-weight:800}
+.bd-stat .v small{font-size:14px;margin-left:2px}
+.bd-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.bd-tab{height:36px;padding:0 14px;border-radius:999px;border:none;background:transparent;color:#6e6b73;font-weight:700;font-size:14px;font-family:inherit}
+.bd-tab.on{background:#fff1ea;color:#ff5a2a}
+.bd-tab b{display:inline-block;margin-left:6px;font-size:12px;background:#eee;border-radius:999px;padding:1px 7px;color:#555}
+.bd-tab.on b{background:#ff5a2a;color:#fff}
+.bd-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.bd-table{width:100%;border-collapse:separate;border-spacing:0;min-width:620px}
+.bd-table th{font-size:12px;color:#8a8790;font-weight:700;text-align:left;padding:10px 8px;border-bottom:1px solid #efe9e2;white-space:nowrap}
+.bd-table td{padding:10px 8px;border-bottom:1px solid #f4efe9;font-size:14px;vertical-align:middle;white-space:nowrap}
+.bd-who{display:flex;align-items:center;gap:10px;font-weight:700}
+.bd-av{width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:13px;flex:none}
+.bd-tl-ax{display:flex;justify-content:space-between;width:190px;font-size:10px;color:#a8a6b0;margin-bottom:3px}
+.bd-tl{position:relative;width:190px;height:12px;background:#f1eee9;border-radius:6px}
+.bd-tl .bar{position:absolute;top:0;height:12px;border-radius:6px;background:linear-gradient(90deg,#ffa07a,#ff5a2a)}
+.bd-pill{display:inline-block;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:800}
+.bd-pill.none{background:#ece9ff;color:#6a4fd6}
+.bd-pill.in{background:#e3f0ff;color:#2d6cc0}
+.bd-pill.out{background:#e4f6ea;color:#2e7d4f}
+.bd-empty{padding:18px;text-align:center;color:#8a8790;font-size:14px}
+@media (max-width:700px){.bd-title{font-size:22px}.bd-stat .v{font-size:24px}.bd-tl-ax{width:120px}.bd-tl{width:120px}.bd-table{min-width:560px}.bd-stats{gap:6px}.bd-stat{padding:10px}}
 </style>
 </head>
 <body>
@@ -1495,6 +1528,51 @@ function delEvent(id){
 /* ===== 管理TOP（今の状況・要対応・今夜の出勤・今週） ===== */
 const hmOf = t => { const j = new Date(t + 32400000); return pad2(j.getUTCHours()) + ':' + pad2(j.getUTCMinutes()); };
 const tmin = s => { const [h, m] = String(s).split(':').map(Number); return h * 60 + (m || 0); };
+let boardTab = 'all';
+function setBoardTab(k){ boardTab = k; homeShell(); }
+function boardHtml(today, todayCasts, stText, stCls){
+  const rows = todayCasts.map(x => {
+    const rec = db.records.filter(r => r.staffId === x.staffId && dayKey(r.inAt) === today).sort((a,b) => b.inAt - a.inAt)[0];
+    const state = !rec ? '未出勤' : rec.outAt ? '退勤済' : '勤務中';
+    return { x, state };
+  });
+  const cnt = k => rows.filter(r => r.state === k).length;
+  const tabs = [['all','すべて',rows.length],['未出勤','未出勤',cnt('未出勤')],['勤務中','勤務中',cnt('勤務中')],['退勤済','退勤済',cnt('退勤済')]];
+  const shown = boardTab === 'all' ? rows : rows.filter(r => r.state === boardTab);
+  const COL = ['#ff8a5c','#f5a623','#5aa9e6','#9b7fd8','#4fb67a','#e88fb0'];
+  const TL = h => Math.max(0, Math.min(100, (h - 19) / 6 * 100));
+  const WD = (a,b) => Math.max(2, Math.min(100, (b - a) / 6 * 100));
+  const ax = [19,20,21,22,23,24,25].map(h => `<span>${h}</span>`).join('');
+  const bodyRows = shown.length ? shown.map((r, i) => {
+    const sh = r.x, nm = nameOf(sh.staffId);
+    const a = tmin(sh.start) / 60, b = tmin(sh.end) / 60;
+    const pc = r.state === '未出勤' ? 'none' : r.state === '勤務中' ? 'in' : 'out';
+    return `<tr>
+      <td><div class="bd-who"><span class="bd-av" style="background:${COL[i % COL.length]}">${esc(nm.slice(0,1))}</span>${esc(nm)}</div></td>
+      <td>${esc(sh.start)} → ${esc(sh.end)}</td>
+      <td><div class="bd-tl-ax">${ax}</div><div class="bd-tl"><div class="bar" style="left:${TL(a)}%;width:${WD(a,b)}%"></div></div></td>
+      <td>${sh.doban ? esc(sh.doban) : '—'}</td>
+      <td><span class="bd-pill ${pc}">${r.state}</span></td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="5" class="bd-empty">この条件の人はいません</td></tr>`;
+  const stC = stCls === 'open' ? 'open' : stCls === 'closed' ? 'closed' : '';
+  return `<section class="bd">
+    <div class="bd-head">
+      <div><div class="bd-kick">FLOOR BOARD</div><div class="bd-title">出退勤ボード <span class="bd-pill-st ${stC}">${esc(stText)}</span></div><div class="bd-sub">今日の動きを、ひと目で。</div></div>
+      <button class="abtn dark" onclick="openRecord(null)">＋ 手入力で打刻</button>
+    </div>
+    <div class="bd-stats">
+      <div class="bd-stat"><div class="k">出勤予定</div><div class="v">${rows.length}<small>名</small></div></div>
+      <div class="bd-stat"><div class="k">未出勤</div><div class="v">${cnt('未出勤')}<small>名</small></div></div>
+      <div class="bd-stat"><div class="k">退勤済</div><div class="v">${cnt('退勤済')}<small>名</small></div></div>
+    </div>
+    <div class="bd-tabs">${tabs.map(([k,l,n]) => `<button class="bd-tab ${boardTab===k?'on':''}" onclick="setBoardTab('${k}')">${l}<b>${n}</b></button>`).join('')}</div>
+    <div class="bd-wrap"><table class="bd-table">
+      <thead><tr><th>キャスト</th><th>勤務予定</th><th>時間帯（19〜25時）</th><th>同伴</th><th>状態</th></tr></thead>
+      <tbody>${bodyRows}</tbody>
+    </table></div>
+  </section>`;
+}
 function homeShell(){
   const jst = new Date(Date.now() + 32400000);
   const today = dayKey(Date.now());
@@ -1576,21 +1654,10 @@ function homeShell(){
   // 最近の操作
   const logHtml = db.logs.slice(0, 6).map(l => `<div class="who" style="padding:6px 0"><span class="el" style="margin:0;width:44px">${hmOf(l.t)}</span><div style="flex:1">${esc(l.text)}</div></div>`).join('') || '<div class="sub">まだ操作はありません</div>';
 
+  const boardH = boardHtml(today, todayCasts, stText, stCls);
   $('ahead').innerHTML = `<div><div style="font-size:11px;letter-spacing:.2em;color:#c9a96e">Members Noble ／ 管理TOP</div><div class="ttl">今日の状況</div></div>`;
   $('abody').innerHTML = `
-    <section class="hero">
-      <div>
-        <div class="kick">TODAY</div>
-        <div class="date">${jst.getUTCFullYear()}年${jst.getUTCMonth() + 1}月${jst.getUTCDate()}日<small>${DW[dow]}曜日</small></div>
-        <div class="status ${stCls}"><i></i>${stText}</div>
-        <div class="status-sub">${esc(stSub)}</div>
-      </div>
-      <div class="hero-nums">
-        <div class="hn"><div class="k">今日の出勤（キャスト）</div><div class="v">${todayCasts.length}<small>名</small></div></div>
-        <div class="hn"><div class="k">スタッフ</div><div class="v">${todayStaff.length}<small>名</small></div></div>
-        <div class="hn"><div class="k">今出勤中</div><div class="v">${inNow.length}<small>名</small></div></div>
-      </div>
-    </section>
+    ${boardH}
     <div class="qa" style="margin-bottom:14px">
       <button class="main" onclick="openRecord(null)">＋ 手入力で打刻</button>
       <button onclick="setAdminView('shift')">シフト管理</button>
