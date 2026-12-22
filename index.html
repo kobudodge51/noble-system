@@ -366,10 +366,15 @@ thead .mx-name{z-index:3;background:#faf9f6}
   .toasts{left:12px;right:12px;transform:none;bottom:12px}
   .toast{text-align:center}
 }
+/* 右上の時計（常に動く。日本時間） */
+#clock{position:fixed;top:8px;right:12px;z-index:200;background:rgba(20,18,28,.88);color:#f3ead3;border:1px solid rgba(201,169,110,.5);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.04em;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+#clock small{font-size:10px;color:#c9a96e;margin-right:6px;font-weight:600}
+@media (max-width:600px){#clock{font-size:11px;top:4px;right:6px;padding:3px 9px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
 </head>
 <body>
+<div id="clock" aria-live="off"></div>
 
 <div class="tabs">
   <button class="tab on" id="t-staff" onclick="showView('staff')">スタッフ画面（スマホ）</button>
@@ -449,6 +454,14 @@ if(!db.imports) db.imports = [];
 if(!db.awards) db.awards = [];
 
 const $ = id => document.getElementById(id);
+function tickClock(){
+  const parts = new Intl.DateTimeFormat('ja-JP', {timeZone:'Asia/Tokyo', hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false}).formatToParts(new Date());
+  const v = t => (parts.find(p => p.type === t) || {value:'00'}).value;
+  const el = $('clock');
+  if(el) el.innerHTML = `<small>日本時間</small>${v('hour')}時${v('minute')}分${v('second')}秒`;
+}
+tickClock();
+setInterval(tickClock, 1000);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const staffById = id => db.staff.find(s => s.id === id);
 const nameOf = id => (staffById(id) || {name:'(削除済)'}).name;
