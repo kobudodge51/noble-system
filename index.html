@@ -65,6 +65,7 @@ h2{font-size:20px;margin:4px 0 0}
 .nav button{text-align:left;height:40px;padding:0 12px;border-radius:9px;border:none;background:transparent;color:#a8a6b0;font-size:14px}
 .nav button.on{background:#2a2930;color:var(--gold)}
 .main{display:flex;flex-direction:column;min-width:0}
+.m-app{display:none}
 .top{background:#141418;color:#f5f1e8;padding:16px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .ttl{font-size:20px;font-weight:700}
 .body{padding:20px 24px 28px;display:flex;flex-direction:column;gap:14px}
@@ -520,6 +521,10 @@ input[type=date]{min-height:44px;font-size:16px;padding:8px 12px;cursor:pointer;
   .nav button.on{background:linear-gradient(135deg,#c9a96e,#f5d28a);color:#1d1c20}
   .nav .switch{background:#f3ead3;color:#1d1c20;margin-bottom:0}
   .main{min-width:0}
+  .m-app{display:flex;flex-direction:column;gap:3px;background:#141418;padding:14px 16px;border-bottom:2px solid #c9a96e}
+  .m-app b{font-family:Georgia,"Times New Roman",serif;font-size:24px;font-weight:400;letter-spacing:.06em;color:#f3efe6}
+  .m-app span{font-size:14px;color:#c9b58b;font-weight:700}
+  #admin .body{font-size:15px}
   .top{padding:12px 14px;gap:10px;flex-direction:column;align-items:stretch}
   .ahead-in{flex-direction:column;align-items:stretch;gap:10px}
   .ttl{font-size:22px}
@@ -597,6 +602,7 @@ input[type=date]{min-height:44px;font-size:16px;padding:8px 12px;cursor:pointer;
     <div class="sideqr"><img data-qr="140" alt="店頭の共通QR"><div>出勤QR（店頭用）</div></div>
   </aside>
   <section class="main">
+    <div class="m-app"><b>Members Noble</b><span>勤怠・シフト管理（管理者）</span></div>
     <header class="top"><div id="ahead" class="ahead-in"></div><div id="clock" aria-live="off"></div></header>
     <div class="body" id="abody"></div>
   </section>
