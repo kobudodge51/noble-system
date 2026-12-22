@@ -396,7 +396,8 @@ thead .mx-name{z-index:3;background:#faf9f6}
 input[type=date]{min-height:44px;font-size:16px;padding:8px 12px;cursor:pointer;min-width:190px}
 .ev-form input[type=date]{width:100%;max-width:320px}
 .tc-nav{min-width:44px;min-height:44px}
-#toadmin{position:fixed;right:10px;bottom:10px;z-index:150;background:none;border:none;color:#9b97a3;font-size:11px;text-decoration:underline;cursor:pointer;padding:4px}
+.to-admin{text-align:center;padding:14px 0 24px}
+.to-admin a{color:#9b97a3;font-size:12px;text-decoration:underline}
 .nav .switch{background:#f3ead3;color:#1d1c20;font-weight:800;margin-bottom:10px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
@@ -404,7 +405,6 @@ input[type=date]{min-height:44px;font-size:16px;padding:8px 12px;cursor:pointer;
 <body>
 
 <div id="staff" class="show"></div>
-<button id="toadmin" onclick="showView('admin')" style="display:none">管理者画面</button>
 
 <div id="admin">
   <aside class="side">
@@ -538,7 +538,7 @@ function renderStaff(){
     }
   }
   else { h += loggedInHtml(); }
-  h += `<div class="foot">店頭の共通QRで開く画面です</div>`;
+  h += `<div class="foot">店頭の共通QRで開く画面です</div><div class="to-admin"><a href="#" onclick="showView('admin');return false;">管理者画面へ</a></div>`;
   $('staff').innerHTML = h;
   paintQR();
 }
@@ -1441,7 +1441,6 @@ $('modal').addEventListener('click', e => { if(e.target === $('modal')) closeMod
 function showView(v){
   $('staff').classList.toggle('show', v === 'staff');
   $('admin').classList.toggle('show', v === 'admin');
-  $('toadmin').style.display = v === 'staff' ? 'block' : 'none';
   if(v === 'admin') renderAdmin();
 }
 
