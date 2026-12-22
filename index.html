@@ -455,6 +455,10 @@ thead .mx-name{z-index:3;background:#faf9f6}
 .flash .fl-s{font-size:16px;color:#d8d3c8}
 @keyframes fin{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 
+/* 誕生日 */
+.tc-chip.tc-bd{background:#3a1f2c;border-color:rgba(244,143,177,.55);color:#ffd6e4}
+.bd-mk{font-size:14px}
+
 /* アイコン */
 .sico{width:28px;height:28px;border-radius:50%;overflow:hidden;display:inline-grid;place-items:center;flex-shrink:0;background:linear-gradient(135deg,#2a2233,#c9a96e);color:#fff;font-weight:800;font-size:13px;vertical-align:middle}
 .sico img,.av img{width:100%;height:100%;object-fit:cover;display:block}
@@ -884,7 +888,8 @@ function pickShiftDay(key){
       <td><button class="abtn" onclick="openShiftEdit(${x.staffId},'${key}')">修正</button></td></tr>`;
   }).join('');
   const dayEv = (db.events||[]).filter(e => evOn(e, key));
-  const evTop = dayEv.map(e => `<div style="margin-bottom:6px"><span class="star">★</span> <b>${esc(e.title)}</b>${e.memo ? ' ' + esc(e.memo) : ''}</div>`).join('');
+  const bdTop = bdaysOn(key).map(b => `<div style="margin-bottom:6px"><span class="bd-mk">🎂</span> <b>${esc(b.name)}</b> さんの誕生日</div>`).join('');
+  const evTop = bdTop + dayEv.map(e => `<div style="margin-bottom:6px"><span class="star">★</span> <b>${esc(e.title)}</b>${e.memo ? ' ' + esc(e.memo) : ''}</div>`).join('');
   const body = `${evTop}
     <div class="sub" style="margin-bottom:8px">キャスト${list.filter(x => (staffById(x.staffId)||{}).role==='キャスト').length}名 ／ スタッフ${list.filter(x => (staffById(x.staffId)||{}).role==='スタッフ').length}名${off.length ? ' ／ 休み ' + off.length + '名' : ''}</div>
     <div class="mx-wrap" style="max-height:52vh"><table class="mx day"><thead><tr><th class="mx-name">名前</th><th>出勤</th><th>同伴</th><th>状態</th><th></th></tr></thead>
@@ -908,7 +913,8 @@ function shiftCalHtml(){
     const work = db.shifts.filter(x => x.date === key && !x.off && x.start && x.end);
     const casts = work.filter(x => roleOf(x.staffId) === 'キャスト');
     const others = work.length - casts.length;
-    const chips = casts.slice(0,2).map(x => `<span class="tc-chip">${esc(nameOf(x.staffId))}</span>`).join('');
+    const bds = bdaysOn(key);
+    const chips = bds.map(b => `<span class="tc-chip tc-bd">🎂${esc(b.name)}</span>`).join('') + casts.slice(0, Math.max(0, 2 - bds.length)).map(x => `<span class="tc-chip">${esc(nameOf(x.staffId))}</span>`).join('');
     const more = casts.length > 2 ? `<span class="tc-more">他${casts.length-2}名</span>` : '';
     const evs = (db.events||[]).filter(e => evOn(e, key));
     const cls = ['tc-day', work.length ? 'has' : '', evs.length ? 'ev' : '', key === today ? 'is-today' : '', col === 5 ? 'sat' : '', col === 6 ? 'sun' : ''].join(' ');
@@ -1222,6 +1228,7 @@ function seedDemo(){
       if(n > 0) db.shifts.push({id:nid(), staffId:staffs[d % staffs.length].id, date, off:false, start:'19:00', end:'24:00', doban:'', status:'反映済', history:[], demo:true});
     }
   }
+  casts.forEach((c, j) => { if(j % 4 === 0) c.birthday = '1998' + addDays(dayKey(Date.now()), (j * 3) % 30).slice(4); });
   // 今日の打刻（出勤中・退勤済み）
   const now = Date.now();
   casts.slice(0, 5).forEach((c, j) => db.records.push({id:nid(), staffId:c.id, kind: j % 3 === 0 ? '同伴' : '通常',
@@ -1339,6 +1346,7 @@ function homeShell(){
   if(!nxCount) todo.push(['urgent', '来週のシフトが未入力', `${dayLabel(nxStart)}〜の週に、まだ出勤が入っていません`, `ad.wk='${nxStart}';setAdminView('shift')`, 'シフトを入れる']);
   if(pendWk) todo.push(['info', `今週の申請中シフト ${pendWk}件`, '店側で反映すると、キャストに確定します', `ad.wk='${wkStart}';setAdminView('shift')`, '反映する']);
   if(pendNx) todo.push(['info', `来週の申請中シフト ${pendNx}件`, `${dayLabel(nxStart)}〜の週の申請です`, `ad.wk='${nxStart}';setAdminView('shift')`, '確認する']);
+  db.staff.filter(s => s.active && s.birthday).forEach(s => { const diff = [0,1,2,3].find(n => bdaysOn(addDays(today,n)).includes(s)); if(diff !== undefined) todo.push(['info', `${s.name}さんの誕生日${diff === 0 ? '（今日）' : `（${diff}日後）`}`, bdayLabel(s.birthday), `pickShiftDay('${addDays(today,diff)}')`, '見る']); });
   upcoming.filter(e => e.date <= addDays(today, 3)).forEach(e => todo.push(['info', `${e.title}`, `${evLabel(e)}（★イベント）`, `setAdminView('event')`, '見る']));
   if(!todo.length) todo.push(['ok', 'いまやることはありません', '落ち着いています', null, '']);
   const todoHtml = todo.slice(0, 7).map(t => `<div class="todo-i ${t[0]}"><div><div class="t">${esc(t[1])}</div><div class="s">${esc(t[2])}</div></div>${t[3] ? `<button class="abtn btn" onclick="${t[3]}">${esc(t[4])}</button>` : ''}</div>`).join('');
@@ -1602,14 +1610,16 @@ function staffShell(){
         <div><label class="lbl">名前</label><input class="inp" id="sn" style="width:100%" placeholder="例: はるか"></div>
         <div><label class="lbl">役割</label><select class="sel" id="sr" style="width:100%"><option>キャスト</option><option>スタッフ</option></select></div>
         <div><label class="lbl">PIN（4桁）</label><input class="inp" id="sp" style="width:100%" maxlength="4" inputmode="numeric" placeholder="1234"></div>
+        <div><label class="lbl">誕生日（任意）</label><input class="inp" type="date" id="sb" style="width:100%"></div>
         <div><button class="abtn dark" onclick="addStaff()">追加</button></div>
       </div>
     </div>
     <div class="toolbar" style="margin-bottom:12px"><button class="abtn dark" onclick="seedDemo()">デモデータを入れる</button><button class="abtn danger" onclick="unseedDemo()">デモを消す</button><span class="sub">試すための仮のデータです（キャスト50名など）。「デモを消す」で元に戻せます。</span></div>
-    <table><thead><tr><th>名前</th><th>アイコン</th><th>役割</th><th>PIN</th><th>在籍</th><th>バー・称号</th><th>操作</th></tr></thead><tbody id="stbl"></tbody></table>`;
+    <table><thead><tr><th>名前</th><th>アイコン</th><th>誕生日</th><th>役割</th><th>PIN</th><th>在籍</th><th>バー・称号</th><th>操作</th></tr></thead><tbody id="stbl"></tbody></table>`;
   $('stbl').innerHTML = db.staff.map(s => `
     <tr>
       <td style="font-weight:600">${esc(s.name)}</td>
+      <td><input class="inp" type="date" value="${s.birthday || ''}" onchange="setBirthday(${s.id},this.value)" style="min-width:150px"></td>
       <td><span class="sico" style="width:40px;height:40px;font-size:16px">${iconInner(s,null)}</span> <button class="mini" onclick="openIcon(${s.id})">画像を登録</button>${s.icon ? ` <button class="mini" onclick="clearIcon(${s.id})">削除</button>` : ''}</td>
       <td><select class="sel" onchange="setRole(${s.id},this.value)"><option ${s.role==='キャスト'?'selected':''}>キャスト</option><option ${s.role==='スタッフ'?'selected':''}>スタッフ</option></select></td>
       <td>••••<button class="mini" onclick="resetPin(${s.id})">PIN再設定</button></td>
@@ -1618,12 +1628,16 @@ function staffShell(){
       <td><button class="mini" onclick="toggleActive(${s.id})">${s.active?'休止にする':'在籍に戻す'}</button></td>
     </tr>`).join('');
 }
+/* 誕生日（YYYY-MM-DD）。毎年、同じ月日に出す */
+const bdaysOn = key => db.staff.filter(s => s.active && s.birthday && s.birthday.slice(5) === key.slice(5));
+const bdayLabel = b => `${+b.slice(5,7)}/${+b.slice(8,10)}`;
+function setBirthday(id, v){ const s = staffById(id); s.birthday = v || ''; log(`誕生日変更：${s.name}${v ? '→' + bdayLabel(v) : '（削除）'}`); commit(); }
 function addStaff(){
-  const name = $('sn').value.trim(), role = $('sr').value, pin = $('sp').value.trim();
+  const name = $('sn').value.trim(), role = $('sr').value, pin = $('sp').value.trim(), birthday = $('sb').value;
   if(!name){ toast('名前を入れてください', 'warn'); return; }
   if(!/^\d{4}$/.test(pin)){ toast('PINは4桁の数字で入れてください', 'warn'); return; }
   if(db.staff.some(s => s.name === name)){ toast('同じ名前のスタッフがいます', 'warn'); return; }
-  db.staff.push({id:nid(), name, role, pin, active:true});
+  db.staff.push({id:nid(), name, role, pin, active:true, birthday});
   log(`スタッフ追加：${name}（${role}）`); commit(); staffShell(); toast(`${name}さんを追加しました`, 'ok');
 }
 function setRole(id, role){ const s = staffById(id); s.role = role; log(`役割変更：${s.name}→${role}`); commit(); }
