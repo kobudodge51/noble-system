@@ -107,6 +107,19 @@ tr:last-child td{border-bottom:none}
 #cam{width:min(90vw,360px);border-radius:14px;background:#000}
 .dk{height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:0 10px;width:100%;font-size:16px}
 .dk:disabled{opacity:.5}
+.shnote{font-size:12px;color:var(--mute);line-height:1.6;background:var(--card);border-radius:12px;padding:10px 12px}
+.shweek{font-size:14px;font-weight:700;text-align:center;color:var(--gold)}
+.shday{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.shday.lock{background:#17171d;opacity:.9}
+.shhead{display:flex;justify-content:space-between;align-items:center}
+.seg2{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card);padding:4px;border-radius:12px}
+.seg2 button{height:40px;border:none;border-radius:9px;background:transparent;color:var(--mute);font-weight:700;font-size:15px}
+.seg2 button.on{background:var(--gold);color:#0f0f14}
+.seg2 button:disabled{cursor:not-allowed;opacity:.5}
+.fl{font-size:12px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+.timerow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.timerow.hide{display:none}
+.lockmsg{font-size:12px;color:var(--warn);line-height:1.5}
 .shcell{cursor:pointer;min-width:120px;vertical-align:top}
 .shcell:hover{background:#faf6ea}
 .shrow{cursor:pointer}
@@ -418,26 +431,39 @@ function shiftPhoneHtml(){
     const sh = getShift(who, date);
     const locked = !!sh && sh.status === '反映済';
     const dis = locked ? 'disabled' : '';
-    return `<div class="status" style="gap:8px">
-      <div style="display:flex;justify-content:space-between;align-items:center"><b>${dayLabel(date)}</b>${sh ? statusTag(sh.status) : ''}</div>
-      <label style="font-size:14px;display:flex;align-items:center;gap:8px"><input type="checkbox" id="off${i}" ${sh&&sh.off?'checked':''} ${dis}> 休み</label>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-        <select class="dk" id="s${i}" ${dis}>${timeOpts(sh?sh.start:'')}</select>
-        <select class="dk" id="e${i}" ${dis}>${timeOpts(sh?sh.end:'')}</select>
+    const off = !!sh && sh.off;
+    return `<div class="shday ${locked ? 'lock' : ''}">
+      <div class="shhead"><b style="font-size:16px">${dayLabel(date)}</b>${sh ? statusTag(sh.status) : '<span class="tag">未入力</span>'}</div>
+      <div class="seg2">
+        <button type="button" id="bw${i}" class="${off ? '' : 'on'}" ${dis} onclick="shiftToggle(${i}, false)">出勤</button>
+        <button type="button" id="bx${i}" class="${off ? 'on' : ''}" ${dis} onclick="shiftToggle(${i}, true)">休み</button>
       </div>
-      <input class="dk" id="d${i}" placeholder="同伴の相手（任意）" value="${esc(sh?sh.doban:'')}">
-      ${locked ? '<div class="sub">お店で反映済みです。同伴の相手だけ変更できます。出勤・退勤・休みを変えるときは、お店に伝えてください</div>' : ''}
+      <input type="hidden" id="off${i}" value="${off ? '1' : '0'}">
+      <div class="timerow ${off ? 'hide' : ''}" id="tr${i}">
+        <label class="fl">出勤希望時間<select class="dk" id="s${i}" ${dis}>${timeOpts(sh ? sh.start : '')}</select></label>
+        <label class="fl">退勤希望時間<select class="dk" id="e${i}" ${dis}>${timeOpts(sh ? sh.end : '')}</select></label>
+      </div>
+      <label class="fl">同伴の相手（任意）<input class="dk" id="d${i}" placeholder="例：はるか" value="${esc(sh ? sh.doban : '')}"></label>
+      ${locked ? '<div class="lockmsg">お店で反映済みです。同伴の相手だけ変更できます。出勤・退勤・休みを変えるときは、お店に伝えてください</div>' : ''}
     </div>`;
   }).join('');
   return `<div><h2>シフト希望</h2><div class="sub">${esc(nameOf(who))} さん</div></div>
+    <div class="shnote">各日の「出勤」か「休み」を選び、希望時間と同伴の相手を入れて、「この週を保存する」を押してください。お店が反映すると、出勤・退勤・休みは変更できなくなります（同伴の相手は変えられます）。</div>
     <div class="grid2">
       <button class="btn" onclick="shiftMove(-1)">◀ 前の週</button>
       <button class="btn" onclick="shiftMove(1)">次の週 ▶</button>
     </div>
-    <div class="sub" style="text-align:center">${dayLabel(st.wk)} 〜 ${dayLabel(addDays(st.wk,6))}</div>
+    <div class="shweek">${dayLabel(st.wk)} 〜 ${dayLabel(addDays(st.wk,6))}</div>
     ${rows}
     <button class="btn fill" onclick="shiftSaveWeek()">この週を保存する</button>
     <button class="btn ghostbtn" onclick="closeShift()">戻る</button>`;
+}
+function shiftToggle(i, off){
+  if($('off'+i) === null) return;
+  $('off'+i).value = off ? '1' : '0';
+  $('bw'+i).classList.toggle('on', !off);
+  $('bx'+i).classList.toggle('on', off);
+  $('tr'+i).classList.toggle('hide', off);
 }
 function shiftSaveWeek(){
   const by = nameOf(st.who) + '（キャスト）';
@@ -448,7 +474,7 @@ function shiftSaveWeek(){
     const doban = $('d'+i).value.trim();
     let patch;
     if(sh && sh.status === '反映済'){ patch = {doban}; }
-    else if($('off'+i).checked){ patch = {off:true, start:'', end:'', doban}; }
+    else if($('off'+i).value === '1'){ patch = {off:true, start:'', end:'', doban}; }
     else {
       const s = $('s'+i).value, e = $('e'+i).value;
       if(!!s !== !!e){ toast(`${dayLabel(date)}：出勤と退勤の両方を入れてください`, 'warn'); return; }
