@@ -194,6 +194,44 @@ tr:last-child td{border-bottom:none}
 .an{font-size:13px;color:#55525a}
 .an b{font-size:19px;color:#8a6a2e;margin-right:2px}
 .sn{font-size:12px;color:#8e8c97}
+.kcal{background:#fff;border-radius:18px;padding:18px;box-shadow:0 12px 30px rgba(20,20,24,.08);border:1px solid #ece8df}
+.kcal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.kcal-title{text-align:center}
+.kcal-title span{display:block;font-size:22px;font-weight:800;color:#141418;letter-spacing:.06em}
+.kcal-title small{display:block;font-size:11px;color:#a8a6b0;letter-spacing:.25em;margin-top:2px}
+.kcal-nav{width:40px;height:40px;border-radius:50%;border:1px solid #e2dfd6;background:#faf9f6;color:#8a6a2e;font-size:22px;line-height:1;cursor:pointer}
+.kcal-nav:hover{background:#141418;color:#c9a96e;border-color:#141418}
+.kcal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.kcal-wk{font-size:11px;font-weight:700;color:#8e8c97;text-align:center;letter-spacing:.12em;padding:4px 0 6px}
+.kcal-wk.wkend{color:#b98c8c}
+.kcal-day{position:relative;min-height:78px;border-radius:14px;border:1px solid #efebe3;background:#fcfbf8;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:8px 10px;text-align:left;cursor:pointer;transition:transform .12s,box-shadow .12s,background .12s}
+.kcal-day:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(20,20,24,.10);background:#fff}
+.kcal-day.empty{visibility:hidden}
+.kcal-day.has{background:linear-gradient(160deg,#ffffff 0%,#fbf5e6 100%);border-color:#ead9b2}
+.kcal-day.is-today{box-shadow:0 0 0 2px #c9a96e inset}
+.kd{font-size:13px;font-weight:700;color:#55525a}
+.kcal-day.sat .kd{color:#4a6fa5}
+.kcal-day.sun .kd{color:#b64242}
+.kcount{display:flex;align-items:baseline;gap:2px;width:100%}
+.kc{font-size:26px;font-weight:800;color:#8a6a2e;line-height:1}
+.ks{font-size:12px;color:#8e8c97;font-weight:600}
+.kn{font-size:14px;color:#cfccc4}
+.kcal-legend{display:flex;gap:16px;align-items:center;margin-top:14px;font-size:12px;color:#6e6b73;flex-wrap:wrap}
+.kcal-legend span{display:inline-flex;align-items:center}
+.lg-c,.lg-s{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.lg-c{background:#c9a96e}
+.lg-s{background:#d6d3ca}
+.kl-note{color:#a8a6b0}
+@media (max-width:600px){
+  .kcal{padding:12px}
+  .kcal-grid{gap:4px}
+  .kcal-day{min-height:56px;padding:5px 5px;border-radius:10px}
+  .kd{font-size:11px}
+  .kc{font-size:18px}
+  .ks{font-size:10px}
+  .kn{font-size:12px}
+  .kcal-title span{font-size:18px}
+}
 /* 大画面（パソコン・1025px以上）は上の基本設定のまま */
 /* 1280px以上: 管理画面の最大幅を広げる */
 @media (min-width:1280px){#admin{max-width:1280px}}
@@ -599,21 +637,33 @@ function shiftCalHtml(){
   const lead = (new Date(y, m-1, 1).getDay() + 6) % 7;
   const today = dayKey(Date.now());
   const roleOf = id => (staffById(id) || {}).role;
+  const wk = ['月','火','水','木','金','土','日'].map((w,i) => `<div class="kcal-wk ${i>=5?'wkend':''}">${w}</div>`).join('');
   const cells = [];
-  for(let i = 0; i < lead; i++) cells.push('<div class="cal acal empty"></div>');
+  for(let i = 0; i < lead; i++) cells.push('<div class="kcal-day empty"></div>');
   for(let d = 1; d <= total; d++){
     const key = `${y}-${pad2(m)}-${pad2(d)}`;
+    const col = (lead + d - 1) % 7;
     const work = db.shifts.filter(x => x.date === key && !x.off && x.start && x.end);
     const casts = work.filter(x => roleOf(x.staffId) === 'キャスト').length;
     const others = work.length - casts;
-    cells.push(`<button class="cal acal ${key === today ? 'today' : ''}" onclick="pickShiftDay('${key}')">
-      <span class="cd">${d}</span>
-      <span class="an"><b>${casts || '—'}</b>${others ? `<span class="sn">（${others}）</span>` : ''}</span></button>`);
+    const cls = ['kcal-day', work.length ? 'has' : '', key === today ? 'is-today' : '', col === 5 ? 'sat' : '', col === 6 ? 'sun' : ''].join(' ');
+    cells.push(`<button class="${cls}" onclick="pickShiftDay('${key}')">
+      <span class="kd">${d}</span>
+      <span class="kcount">${work.length ? `<span class="kc">${casts}</span>${others ? `<span class="ks">（${others}）</span>` : ''}` : '<span class="kn">—</span>'}</span>
+    </button>`);
   }
-  return `<div class="card" style="padding:14px">
-    <div class="calhead"><button class="abtn" onclick="shiftCalMove(-1)">◀</button><b style="font-size:17px">${y}年${m}月</b><button class="abtn" onclick="shiftCalMove(1)">▶</button></div>
-    <div class="calgrid" style="margin-top:10px">${['月','火','水','木','金','土','日'].map(w => `<div class="wk">${w}</div>`).join('')}${cells.join('')}</div>
-    <div class="sub" style="margin-top:8px">数字：キャストの出勤人数　（）内：スタッフの出勤人数　※日付を押すと、その週の表が下に出ます</div>
+  return `<div class="kcal">
+    <div class="kcal-head">
+      <button class="kcal-nav" onclick="shiftCalMove(-1)" aria-label="前の月">‹</button>
+      <div class="kcal-title"><span>${m}月</span><small>${y}</small></div>
+      <button class="kcal-nav" onclick="shiftCalMove(1)" aria-label="次の月">›</button>
+    </div>
+    <div class="kcal-grid">${wk}${cells.join('')}</div>
+    <div class="kcal-legend">
+      <span><i class="lg-c"></i>キャストの出勤人数</span>
+      <span><i class="lg-s"></i>（ ）はスタッフ</span>
+      <span class="kl-note">日付を押すと、その週の表が下に出ます</span>
+    </div>
   </div>`;
 }
 function shiftWeekMove(n){ ad.wk = addDays(ad.wk, 7*n); shiftShell(); }
