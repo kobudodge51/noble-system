@@ -2419,7 +2419,7 @@ renderAdmin();
 (function(){
   const cv = document.getElementById('fluid');
   const FLUID_ON = false; /* 実機で確認してから true にする */
-  if(!cv || !FLUID_ON || matchMedia('(prefers-reduced-motion: reduce)').matches){ if(cv) cv.style.display = 'none'; return; }
+  if(!cv || !FLUID_ON || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)){ if(cv) cv.style.display = 'none'; return; }
   const gl = cv.getContext('webgl2', {alpha:true, premultipliedAlpha:true, antialias:false, depth:false, stencil:false, preserveDrawingBuffer:false});
   if(!gl || !gl.getExtension('EXT_color_buffer_float')){ cv.style.display = 'none'; return; }
   const SIM_BASE = 96, DYE_BASE = 384, VEL_DISS = 0.2, DYE_DISS = 0.55, CURL = 22, PRESS_ITER = 16;
@@ -2584,7 +2584,7 @@ renderAdmin();
 /* Paper Shaders（背景の下地・MeshGradient・色は金と黒） */
 (function(){
   const host = document.getElementById('paperbg');
-  if(!host || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if(!host || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   import('https://cdn.jsdelivr.net/npm/@paper-design/shaders@0.0.72/+esm').then(function(m){
     const mount = new m.ShaderMount(host, m.meshGradientFragmentShader, {
       u_colors: ['#141418','#3a2c1c','#c9a96e','#26242c'].map(m.getShaderColorFromString),
