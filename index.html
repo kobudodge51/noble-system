@@ -109,6 +109,7 @@ tr:last-child td{border-bottom:none}
 .dk:disabled{opacity:.5}
 .shnote{font-size:12px;color:var(--mute);line-height:1.6;background:var(--card);border-radius:12px;padding:10px 12px}
 .shweek{font-size:14px;font-weight:700;text-align:center;color:var(--gold)}
+.shsum{font-size:14px;color:var(--text);background:#0f0f14;border-radius:10px;padding:8px 10px;border-left:3px solid var(--gold)}
 .shday{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .shday.lock{background:#17171d;opacity:.9}
 .shhead{display:flex;justify-content:space-between;align-items:center}
@@ -434,16 +435,17 @@ function shiftPhoneHtml(){
     const off = !!sh && sh.off;
     return `<div class="shday ${locked ? 'lock' : ''}">
       <div class="shhead"><b style="font-size:16px">${dayLabel(date)}</b>${sh ? statusTag(sh.status) : '<span class="tag">未入力</span>'}</div>
+      <div class="shsum" id="sum${i}">${shiftSumText(off, sh ? sh.start : '', sh ? sh.end : '', sh ? sh.doban : '')}</div>
       <div class="seg2">
         <button type="button" id="bw${i}" class="${off ? '' : 'on'}" ${dis} onclick="shiftToggle(${i}, false)">出勤</button>
         <button type="button" id="bx${i}" class="${off ? 'on' : ''}" ${dis} onclick="shiftToggle(${i}, true)">休み</button>
       </div>
       <input type="hidden" id="off${i}" value="${off ? '1' : '0'}">
       <div class="timerow ${off ? 'hide' : ''}" id="tr${i}">
-        <label class="fl">出勤希望時間<select class="dk" id="s${i}" ${dis}>${timeOpts(sh ? sh.start : '')}</select></label>
-        <label class="fl">退勤希望時間<select class="dk" id="e${i}" ${dis}>${timeOpts(sh ? sh.end : '')}</select></label>
+        <label class="fl">出勤希望時間<select class="dk" id="s${i}" ${dis} onchange="shiftRefresh(${i})">${timeOpts(sh ? sh.start : '')}</select></label>
+        <label class="fl">退勤希望時間<select class="dk" id="e${i}" ${dis} onchange="shiftRefresh(${i})">${timeOpts(sh ? sh.end : '')}</select></label>
       </div>
-      <label class="fl">同伴の相手（任意）<input class="dk" id="d${i}" placeholder="例：はるか" value="${esc(sh ? sh.doban : '')}"></label>
+      <label class="fl">同伴の相手（任意）<input class="dk" id="d${i}" placeholder="任意" value="${esc(sh ? sh.doban : '')}" oninput="shiftRefresh(${i})"></label>
       ${locked ? '<div class="lockmsg">お店で反映済みです。同伴の相手だけ変更できます。出勤・退勤・休みを変えるときは、お店に伝えてください</div>' : ''}
     </div>`;
   }).join('');
@@ -458,12 +460,22 @@ function shiftPhoneHtml(){
     <button class="btn fill" onclick="shiftSaveWeek()">この週を保存する</button>
     <button class="btn ghostbtn" onclick="closeShift()">戻る</button>`;
 }
+function shiftSumText(off, s, e, d){
+  const main = off ? '休み' : (s && e ? `${s}〜${e}` : '時間を選んでください');
+  return d ? `${main}　同伴：${d}` : main;
+}
+function shiftRefresh(i){
+  if($('off'+i) === null) return;
+  const off = $('off'+i).value === '1';
+  $('sum'+i).textContent = shiftSumText(off, $('s'+i).value, $('e'+i).value, $('d'+i).value.trim());
+}
 function shiftToggle(i, off){
   if($('off'+i) === null) return;
   $('off'+i).value = off ? '1' : '0';
   $('bw'+i).classList.toggle('on', !off);
   $('bx'+i).classList.toggle('on', off);
   $('tr'+i).classList.toggle('hide', off);
+  shiftRefresh(i);
 }
 function shiftSaveWeek(){
   const by = nameOf(st.who) + '（キャスト）';
