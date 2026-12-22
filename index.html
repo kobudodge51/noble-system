@@ -105,7 +105,51 @@ tr:last-child td{border-bottom:none}
 .camwrap{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:70;padding:20px}
 .camwrap.show{display:flex}
 #cam{width:min(90vw,360px);border-radius:14px;background:#000}
-@media (max-width:820px){#admin{grid-template-columns:1fr}.side{flex-direction:row;flex-wrap:wrap;align-items:center}.nav{flex-direction:row;margin-top:0}.cards{grid-template-columns:1fr 1fr}.sgrid{grid-template-columns:1fr 1fr}}
+/* 大画面（パソコン・1025px以上）は上の基本設定のまま */
+/* 1280px以上: 管理画面の最大幅を広げる */
+@media (min-width:1280px){#admin{max-width:1280px}}
+/* タブレット（601px〜1024px、iPad など） */
+@media (max-width:1024px){
+  #admin{max-width:100%;margin:12px;grid-template-columns:150px 1fr}
+  .body{padding:16px 18px 24px}
+  .cards{grid-template-columns:repeat(2,1fr)}
+  th,td{padding:9px 8px;font-size:13px}
+  #staff{max-width:520px;min-height:760px}
+  .nav button{font-size:13px}
+  .sgrid{grid-template-columns:1fr 1fr}
+}
+/* 携帯（600px以下、iPhone など） */
+@media (max-width:600px){
+  body{background:var(--ink)}
+  input,select,textarea{font-size:16px}
+  .tabs{padding:8px;gap:6px}
+  .tab{padding:6px 12px;font-size:13px}
+  #staff{margin:0;max-width:100%;width:100%;min-height:calc(100vh - 52px);border-radius:0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));box-shadow:none}
+  #admin{margin:0;border-radius:0;grid-template-columns:1fr;min-height:calc(100vh - 52px);background:#f7f6f2}
+  .side{flex-direction:column;align-items:stretch;padding:10px 12px;gap:8px}
+  .side .logo{display:none}
+  .nav{flex-direction:row;margin-top:0;overflow-x:auto;gap:6px;width:100%}
+  .nav button{white-space:nowrap;height:34px;flex:none}
+  .top{padding:12px 14px}
+  .ttl{font-size:17px}
+  .body{padding:14px 12px 24px}
+  .toolbar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .toolbar .inp,.toolbar .sel,.toolbar .abtn{width:100%}
+  .toolbar input#aq{grid-column:1/-1}
+  .cards{grid-template-columns:1fr 1fr;gap:8px}
+  .stat{padding:10px 12px}
+  .stat .v{font-size:19px}
+  table{display:block;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}
+  .sgrid{grid-template-columns:1fr 1fr}
+  .sgrid > div:last-child{grid-column:1/-1}
+  .fgrid{grid-template-columns:1fr}
+  .fgrid .full{grid-column:auto}
+  .modal{align-items:flex-end;padding:0}
+  .box{width:100%;border-radius:16px 16px 0 0;max-height:92vh;overflow:auto}
+  .mini{height:32px;padding:0 10px}
+  .toasts{left:12px;right:12px;transform:none;bottom:12px}
+  .toast{text-align:center}
+}
 </style>
 </head>
 <body>
