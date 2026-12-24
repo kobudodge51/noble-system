@@ -841,6 +841,7 @@ body.fluid-on #staff .card{background:rgba(26,26,34,.8)}
       <button class="mainb mbtn" onclick="toggleMoreMenu()"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg></span>その他</button>
       <button data-v="staff" onclick="setAdminView('staff')"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.3-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.7c1.6.8 2.6 2.6 3 5.3"/></svg></span>スタッフ管理</button>
       <button data-v="castqr" onclick="setAdminView('castqr')"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M14 14h3v3M17 20h3M20 14v2"/></svg></span>キャストQR</button>
+      <button data-v="rules" onclick="setAdminView('rules')"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h10.5a2.5 2.5 0 0 1 2.5 2.5v12.5H7.5A2.5 2.5 0 0 1 5 17.5z"/><path d="M5 17.5a2.5 2.5 0 0 0 2.5 2.5"/><path d="M9 9h6M9 12.5h6"/></svg></span>ルール・条件</button>
       <button data-v="notes" onclick="setAdminView('notes')"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V16H6.5A2.5 2.5 0 0 1 4 13.5z"/></svg></span>お店への連絡</button>
       <button data-v="logs" onclick="setAdminView('logs')"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6M3.5 4.5V9h4.5"/><path d="M12 8v4.5l3 2"/></svg></span>操作履歴</button>
       <button data-v="iconset" onclick="setAdminView('iconset')"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-4.5 3.5 3 2.5-2 5 4"/></svg></span>アイコン表示</button>
@@ -908,6 +909,8 @@ if(!db.imports) db.imports = [];
 if(!db.awards) db.awards = [];
 if(!db.events) db.events = [];
 if(!db.iconPlaces) db.iconPlaces = {gate:true, home:true, shift:true, list:true};
+if(!db.rules) db.rules = defaultRules();
+else { const dr = defaultRules(); for(const k in dr){ if(db.rules[k] === undefined) db.rules[k] = dr[k]; } }
 ensureTokens();
 
 const $ = id => document.getElementById(id);
@@ -944,7 +947,7 @@ let st = { gate:false, who:null, pin:'', pinErr:false, ok:false, kind:'通常' }
 
 function renderStaff(){
   let h = `<div class="logo"><div class="m">members</div><div class="n">Noble</div><div class="p">PRIVATE LOUNGE</div></div>
-    <div class="hours">営業時間 20:00〜24:30 ／ 定休日 日・月</div>`;
+    <div class="hours">${shopHoursText()}</div>`;
 
   if(!st.ok){
     if(!st.who){
@@ -1185,9 +1188,10 @@ function meHtml(){ return meIconHtml() + meExtraHtml(); }
 function meExtraHtml(){
   const s = staffById(st.who) || {};
   const pats = patternsHtml();
+  const rl = rulesStaffHtml();
   const mine = (db.notes || []).filter(n => n.staffId === st.who).sort((a,b) => b.t - a.t).slice(0,5);
   return `
-  ${pats}
+  ${rl}${pats}
   <div class="card" style="margin-top:12px"><div class="hd">誕生日（任意）</div>
     <div class="fld-row"><input class="inp" type="date" id="ownBday" value="${s.birthday || ''}"><button class="btn fill" onclick="saveOwnBirthday()">保存</button></div></div>
   <div class="card" style="margin-top:12px"><div class="hd">PINコードを変える</div>
@@ -1421,15 +1425,18 @@ function bulkApply(){
   if(!BULK.rules.length) return '「この内容を追加」で、入れる内容を1つ以上追加してください';
   const map = Array(7).fill(null);
   BULK.rules.forEach(r => r.days.forEach(i => { map[i] = r; }));
-  let n = 0, locked = 0;
+  let n = 0, locked = 0, late = 0;
+  const leadCut = addDays(dayKey(Date.now()), db.rules.shift.lead || 0);
   for(let d = BULK.from; d <= BULK.to; d = addDays(d, 1)){
     const x = map[(parseKey(d).getDay() + 6) % 7];
     if(!x) continue;
+    if(d < leadCut){ late++; continue; }
     const sh = getShift(st.who, d);
     if(sh && sh.status === '反映済'){ locked++; continue; }
     const patch = x.act === 'off' ? {off:true, start:'', end:''} : {off:false, start:x.s, end:x.e};
     if(writeShift(st.who, d, patch, nameOf(st.who) + '（キャスト・まとめて申請）')) n++;
   }
+  if(late) toast(`締切の期間内の${late}日は申請できません（お店のルール）`, 'warn');
   toast(`${n}日分を申請しました${locked ? `（反映済み ${locked}日は変わりません）` : ''}`, 'ok');
   renderStaff(); return true;
 }
@@ -1991,7 +1998,7 @@ function homeShell(){
   const today = dayKey(Date.now());
   const nowMin = jst.getUTCHours() * 60 + jst.getUTCMinutes();
   const dow = jst.getUTCDay();                       // 0=日
-  const isClosed = dow === 0 || dow === 1;           // 定休日 日・月
+  const isClosed = closedDaysArr().includes(dow);
   const OPEN = 20 * 60, CLOSE = 24 * 60 + 30;        // 営業 20:00〜24:30
   const DW = ['日','月','火','水','木','金','土'];
   const roleOf = id => (staffById(id) || {}).role;
@@ -2123,6 +2130,7 @@ function renderAdmin(){
   else if(ad.view === 'event') eventShell();
   else if(ad.view === 'list') listShell();
   else if(ad.view === 'notes') notesShell();
+  else if(ad.view === 'rules') rulesShell();
   else if(ad.view === 'staff') staffShell();
   else if(ad.view === 'shift') shiftShell();
   else if(ad.view === 'iconset') iconSetShell();
@@ -2193,7 +2201,7 @@ function refreshAdminList(){
     </tr>`).join('') : `<tr><td colspan="8" class="empty">該当する記録はありません</td></tr>`;
 }
 /* 承認：本人の打刻は管理者の承認待ちになり、出勤日の翌日23:59までに承認する */
-function dueOf(t){ const d = new Date(t + 32400000); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1, 23, 59, 59) - 32400000; }
+function dueOf(t){ const d = new Date(t + 32400000); const add = (db.rules && db.rules.approval.deadline === 'same') ? 0 : 1; return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + add, 23, 59, 59) - 32400000; }
 function apState(r){ return r.ap || 'approved'; }
 function apTag(r){ return apState(r) === 'pending' ? `<span class="tag" style="background:#fff3d6;color:#7a5f25">承認待ち</span>` : ''; }
 function approveRec(id){
@@ -2208,6 +2216,78 @@ function approveAllShown(){
   ids.forEach(id => { const r = db.records.find(x => x.id === id); r.ap = 'approved'; r.apBy = '管理者'; r.apAt = Date.now(); });
   log(`まとめて承認：${ids.length}件`); commit();
   toast(`${ids.length}件を承認しました`, 'ok'); refreshAdminList();
+}
+
+/* お店・業界のルールと条件（管理者の「ルール・条件」で編集） */
+function defaultRules(){
+  return {
+    shop:{open:'20:00', close:'24:30', closedDays:[0,1]},
+    approval:{deadline:'next'},
+    shift:{lead:0, maxDailyHours:12},
+    items:[]
+  };
+}
+function closedDaysArr(){ return (db.rules && db.rules.shop && db.rules.shop.closedDays) || [0,1]; }
+function shopHoursText(){
+  const R = db.rules.shop, names = ['日','月','火','水','木','金','土'];
+  const cd = R.closedDays.slice().sort().map(i => names[i]).join('・');
+  return `営業時間 ${R.open}〜${R.close} ／ 定休日 ${cd || 'なし'}`;
+}
+function rulesStaffHtml(){
+  const items = (db.rules && db.rules.items) || [];
+  if(!items.length) return '';
+  return `<div class="card" style="margin-top:12px"><div class="hd">お店のルール</div>` +
+    items.map(x => `<div style="margin-top:8px"><b>${esc(x.title)}</b><div class="sub" style="white-space:pre-wrap;line-height:1.6">${esc(x.body)}</div></div>`).join('') +
+    `</div>`;
+}
+function rulesShell(){
+  const R = db.rules;
+  $('ahead').innerHTML = `<div><div style="font-size:11px;letter-spacing:.2em;color:#c9a96e">Members Noble ／ 管理</div><div class="ttl">ルール・条件</div></div>
+    <div><button class="abtn dark" onclick="rulesSave()">保存する</button></div>`;
+  const names = ['日','月','火','水','木','金','土'];
+  const dayChk = names.map((x, i) => `<label class="chkrow" style="display:inline-flex;margin:0 10px 6px 0;color:#1d1c20"><input type="checkbox" id="rcd${i}" ${R.shop.closedDays.includes(i) ? 'checked' : ''}> ${x}</label>`).join('');
+  const ym = dayKey(Date.now()).slice(0,7);
+  const over = db.records.filter(r => r.outAt !== null && dayKey(r.inAt).slice(0,7) === ym && durMin(r.inAt, r.outAt) > R.shift.maxDailyHours * 60);
+  $('abody').innerHTML = `
+    <div class="card" style="margin-top:10px"><div class="hd">お店の営業</div>
+      <div class="fgrid"><div><label class="lbl">開店</label><select class="inp" id="rOpen">${timeOpts(R.shop.open)}</select></div><div><label class="lbl">閉店（24時台も可）</label><select class="inp" id="rClose">${timeOpts(R.shop.close)}</select></div></div>
+      <label class="lbl" style="margin-top:8px">定休日</label><div>${dayChk}</div></div>
+    <div class="card" style="margin-top:10px"><div class="hd">出退勤の承認</div>
+      <label class="lbl">承認の期限（出勤日から）</label>
+      <select class="inp" id="rDeadline"><option value="next" ${R.approval.deadline === 'next' ? 'selected' : ''}>翌日の23:59まで</option><option value="same" ${R.approval.deadline === 'same' ? 'selected' : ''}>当日の23:59まで</option></select></div>
+    <div class="card" style="margin-top:10px"><div class="hd">シフト・拘束</div>
+      <div class="fgrid"><div><label class="lbl">今日から何日以内は申請不可（0で制限なし）</label><input class="inp" type="number" min="0" max="30" id="rLead" value="${R.shift.lead}"></div>
+      <div><label class="lbl">1日の拘束の上限（時間）</label><input class="inp" type="number" min="1" max="24" id="rMax" value="${R.shift.maxDailyHours}"></div></div>
+      <div class="sub" style="margin-top:8px">今月、上限を超えた記録：${over.length ? over.map(r => `${esc(nameOf(r.staffId))}（${dayLabel(dayKey(r.inAt))} ${fmtMin(durMin(r.inAt, r.outAt))}）`).join('、') : 'なし'}</div></div>
+    <div class="card" style="margin-top:10px"><div class="hd">ルールの項目（キャストの「個人設定」にも表示）</div>
+      ${R.items.length ? R.items.map((x, i) => `<div class="rrow" style="align-items:flex-start;gap:8px"><div style="flex:1"><b>${esc(x.title)}</b><div class="sub" style="white-space:pre-wrap">${esc(x.body)}</div></div><button class="abtn" onclick="rulesDelItem(${i})">削除</button></div>`).join('') : '<div class="sub">まだありません。</div>'}
+      <div style="margin-top:10px"><label class="lbl">見出し（例：同伴の決まり、遅刻・欠勤の連絡）</label><input class="inp" id="rnTitle" placeholder="見出し"></div>
+      <div style="margin-top:8px"><label class="lbl">内容</label><textarea class="inp" id="rnBody" rows="3" placeholder="内容"></textarea></div>
+      <button class="btn fill" style="margin-top:8px" onclick="rulesAddItem()">項目を追加</button></div>`;
+}
+function rulesCollect(){
+  const R = db.rules, g = id => $(id) ? $(id).value : '';
+  R.shop.open = g('rOpen') || R.shop.open; R.shop.close = g('rClose') || R.shop.close;
+  R.shop.closedDays = [0,1,2,3,4,5,6].filter(i => $('rcd' + i) && $('rcd' + i).checked);
+  R.approval.deadline = g('rDeadline') || R.approval.deadline;
+  R.shift.lead = Math.max(0, Math.min(30, +g('rLead') || 0));
+  R.shift.maxDailyHours = Math.max(1, Math.min(24, +g('rMax') || 12));
+}
+function rulesSave(){
+  rulesCollect(); log('ルール・条件を更新'); commit(); toast('保存しました', 'ok'); rulesShell();
+}
+function rulesAddItem(){
+  rulesCollect();
+  const t = ($('rnTitle').value || '').trim(), b = ($('rnBody').value || '').trim();
+  if(!t){ toast('見出しを入れてください', 'warn'); return; }
+  db.rules.items.push({id:nid(), title:t, body:b});
+  log(`ルール項目を追加：${t}`); commit(); rulesShell();
+}
+function rulesDelItem(i){
+  rulesCollect();
+  const x = db.rules.items[i]; if(!x) return;
+  if(!confirm(`「${x.title}」を削除しますか？`)) return;
+  db.rules.items.splice(i, 1); log(`ルール項目を削除：${x.title}`); commit(); rulesShell();
 }
 function notesShell(){
   $('ahead').innerHTML = `<div><div style="font-size:11px;letter-spacing:.2em;color:#c9a96e">Members Noble ／ 管理</div><div class="ttl">お店への連絡</div></div>`;
